@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" role="img" aria-label="A stack of premium business cards with a modern brand mark">
+  <defs>
+    <linearGradient id="cardsBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e9dfd0"/>
+      <stop offset="1" stop-color="#d5c4ae"/>
+    </linearGradient>
+    <linearGradient id="cardsPaper" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fffdf8"/>
+      <stop offset="1" stop-color="#f5eddf"/>
+    </linearGradient>
+    <filter id="cardsShadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="14"/>
+    </filter>
+    <filter id="cardsGrain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="44"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.05"/></feComponentTransfer>
+    </filter>
+  </defs>
+
+  <rect width="800" height="800" fill="url(#cardsBg)"/>
+  <circle cx="650" cy="160" r="140" fill="#f3e9da" opacity=".65"/>
+  <path d="M0 690c140-34 260-34 400 0s260 34 400 0v110H0z" fill="#c8b49d" opacity=".45"/>
+
+  <g transform="rotate(-14 360 420)">
+    <rect x="126" y="286" width="430" height="258" rx="16" fill="#2f4a38" opacity=".5" filter="url(#cardsShadow)"/>
+    <rect x="112" y="270" width="430" height="258" rx="16" fill="#35543f"/>
+    <rect x="142" y="300" width="370" height="198" rx="4" fill="none" stroke="#8fa184" stroke-width="2"/>
+    <circle cx="192" cy="350" r="22" fill="#e8c46b"/>
+    <path d="M170 350h44M192 328v44" stroke="#35543f" stroke-width="5" stroke-linecap="round"/>
+    <path d="M240 338h140M240 358h100" stroke="#f4ecdf" stroke-width="8" stroke-linecap="round"/>
+    <path d="M170 420h250M170 442h180" stroke="#c9d2c3" stroke-width="5" stroke-linecap="round" opacity=".7"/>
+  </g>
+
+  <g transform="rotate(7 450 430)">
+    <rect x="236" y="250" width="430" height="258" rx="16" fill="#9e5e40" opacity=".45" filter="url(#cardsShadow)"/>
+    <rect x="222" y="234" width="430" height="258" rx="16" fill="#b06a48"/>
+    <rect x="252" y="264" width="370" height="198" rx="4" fill="none" stroke="#e6b394" stroke-width="2"/>
+    <circle cx="302" cy="314" r="22" fill="#f4ecdf"/>
+    <path d="M280 314h44M302 292v44" stroke="#b06a48" stroke-width="5" stroke-linecap="round"/>
+    <path d="M350 302h150M350 322h110" stroke="#f4ecdf" stroke-width="8" stroke-linecap="round"/>
+    <path d="M280 384h260M280 406h190" stroke="#f0d3c2" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+  </g>
+
+  <g transform="rotate(-4 400 460)">
+    <rect x="190" y="300" width="430" height="258" rx="16" fill="#8f7860" opacity=".35" filter="url(#cardsShadow)"/>
+    <rect x="176" y="284" width="430" height="258" rx="16" fill="url(#cardsPaper)" stroke="#e3d7c6" stroke-width="2"/>
+    <circle cx="256" cy="364" r="30" fill="#35543f"/>
+    <path d="M234 364h44M256 342v44" stroke="#e8c46b" stroke-width="6" stroke-linecap="round"/>
+    <path d="M306 350h170M306 374h120" stroke="#2f3a33" stroke-width="10" stroke-linecap="round"/>
+    <path d="M230 432h220M230 456h150" stroke="#8b806f" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+    <path d="M230 492h280" stroke="#d6c7b2" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="542" cy="486" r="14" fill="#b06a48"/>
+    <circle cx="570" cy="486" r="14" fill="#e8c46b"/>
+    <circle cx="598" cy="486" r="14" fill="#35543f"/>
+  </g>
+
+  <rect width="800" height="800" filter="url(#cardsGrain)" opacity=".5"/>
+</svg>

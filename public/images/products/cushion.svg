@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" role="img" aria-label="Linen cushion cover">
+  <defs>
+    <linearGradient id="cushionBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#eae1d3"/>
+      <stop offset="1" stop-color="#d8c9b5"/>
+    </linearGradient>
+    <linearGradient id="cushionFace" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#d8cab6"/>
+      <stop offset="0.45" stop-color="#c7b69e"/>
+      <stop offset="1" stop-color="#b29f85"/>
+    </linearGradient>
+    <pattern id="weave" width="10" height="10" patternUnits="userSpaceOnUse">
+      <path d="M0 5h10M5 0v10" stroke="#a28f74" stroke-width="1" opacity=".25"/>
+    </pattern>
+    <filter id="cushionShadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="16"/>
+    </filter>
+    <filter id="cushionGrain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="31"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.055"/></feComponentTransfer>
+    </filter>
+  </defs>
+  <rect width="800" height="800" fill="url(#cushionBg)"/>
+  <path d="M208 700V350a192 192 0 0 1 384 0v350z" fill="#e2d6c4"/>
+  <ellipse cx="408" cy="646" rx="210" ry="30" fill="#9d866c" opacity=".3" filter="url(#cushionShadow)"/>
+  <g transform="rotate(-3 400 430)">
+    <rect x="212" y="252" width="376" height="360" rx="54" fill="#b9a68c"/>
+    <rect x="224" y="240" width="376" height="360" rx="54" fill="url(#cushionFace)"/>
+    <rect x="224" y="240" width="376" height="360" rx="54" fill="url(#weave)"/>
+    <path d="M224 372c92-26 188-26 376 0" fill="none" stroke="#f1e8da" stroke-width="8" opacity=".28"/>
+    <path d="M224 470c92-26 188-26 376 0" fill="none" stroke="#8f7d64" stroke-width="5" opacity=".22"/>
+    <path d="M406 246v348" stroke="#8f7d64" stroke-width="2" opacity=".18"/>
+    <g stroke="#9b8870" stroke-width="4" stroke-linecap="round" opacity=".7">
+      <path d="M240 274l-16-16M240 566l-16 16M584 274l16-16M584 566l16 16"/>
+    </g>
+  </g>
+  <rect width="800" height="800" filter="url(#cushionGrain)" opacity=".5"/>
+</svg>

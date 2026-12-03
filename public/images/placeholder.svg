@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" role="img" aria-label="Product image placeholder">
+  <rect width="800" height="800" fill="#e9dfd0"/>
+  <circle cx="400" cy="350" r="150" fill="#f4ede2"/>
+  <g stroke="#8b967d" stroke-width="10" stroke-linecap="round">
+    <path d="M400 250v200M300 350h200M329 279l142 142M471 279 329 421"/>
+  </g>
+  <circle cx="400" cy="350" r="22" fill="#35543f"/>
+  <text x="400" y="630" text-anchor="middle" font-family="Georgia, serif" font-size="34" fill="#6f756c">Artwork coming soon</text>
+</svg>

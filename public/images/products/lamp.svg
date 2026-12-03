@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" role="img" aria-label="Paper table lamp">
+  <defs>
+    <linearGradient id="lampBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ddd4c4"/>
+      <stop offset="1" stop-color="#c9bba7"/>
+    </linearGradient>
+    <linearGradient id="lampShade" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#e8d4ac"/>
+      <stop offset="0.5" stop-color="#fae9c6"/>
+      <stop offset="1" stop-color="#e0c79b"/>
+    </linearGradient>
+    <radialGradient id="lampGlow" cx="50%" cy="42%" r="55%">
+      <stop offset="0" stop-color="#ffe9b8" stop-opacity=".85"/>
+      <stop offset="1" stop-color="#ffe9b8" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="lampShadow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="16"/>
+    </filter>
+    <filter id="lampGrain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="37"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.055"/></feComponentTransfer>
+    </filter>
+  </defs>
+  <rect width="800" height="800" fill="url(#lampBg)"/>
+  <path d="M176 700V340a224 224 0 0 1 448 0v360z" fill="#405245"/>
+  <circle cx="400" cy="350" r="250" fill="url(#lampGlow)"/>
+  <ellipse cx="404" cy="666" rx="158" ry="24" fill="#2f4034" opacity=".45" filter="url(#lampShadow)"/>
+  <path d="M338 238h124l44 186H294z" fill="url(#lampShade)"/>
+  <path d="M294 424h212l-8 18H302z" fill="#d9c195"/>
+  <g stroke="#c4a877" stroke-width="2" opacity=".45">
+    <path d="M330 250h140M320 300h160M312 350h176M304 400h192"/>
+  </g>
+  <rect x="392" y="442" width="16" height="146" rx="8" fill="#38473c"/>
+  <path d="M330 624h140c0 28-20 46-46 46h-48c-26 0-46-18-46-46z" fill="#38473c"/>
+  <ellipse cx="400" cy="624" rx="70" ry="16" fill="#4c5f50"/>
+  <ellipse cx="400" cy="620" rx="42" ry="7" fill="#f7e3b8" opacity=".35"/>
+  <rect width="800" height="800" filter="url(#lampGrain)" opacity=".5"/>
+</svg>

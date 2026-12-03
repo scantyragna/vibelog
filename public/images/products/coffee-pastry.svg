@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" role="img" aria-label="Coffee and flaky pastry">
+  <defs>
+    <linearGradient id="coffeeBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f5e4d3"/>
+      <stop offset="1" stop-color="#e7c1a8"/>
+    </linearGradient>
+    <linearGradient id="cup" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fbf4e8"/>
+      <stop offset=".55" stop-color="#fffdf7"/>
+      <stop offset="1" stop-color="#d6c6b7"/>
+    </linearGradient>
+    <linearGradient id="pastry" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffdc8c"/>
+      <stop offset=".5" stop-color="#df9344"/>
+      <stop offset="1" stop-color="#a64d30"/>
+    </linearGradient>
+    <filter id="coffeeShadow" x="-30%" y="-30%" width="160%" height="170%">
+      <feGaussianBlur stdDeviation="17"/>
+    </filter>
+  </defs>
+  <rect width="800" height="800" fill="url(#coffeeBg)"/>
+  <path d="M0 526c161-73 324-53 456 10s242 53 344-9v273H0z" fill="#c89570" opacity=".42"/>
+  <circle cx="630" cy="168" r="105" fill="#fff4dc" opacity=".55"/>
+  <ellipse cx="376" cy="637" rx="290" ry="45" fill="#6a3d2c" opacity=".24" filter="url(#coffeeShadow)"/>
+  <path d="M97 493c0-17 14-31 31-31h284c17 0 31 14 31 31v82c0 80-65 145-145 145H242c-80 0-145-65-145-145z" fill="url(#cup)"/>
+  <path d="M443 510h48c52 0 88 33 88 81s-36 81-88 81h-58" fill="none" stroke="#f8f0e5" stroke-width="37"/>
+  <path d="M112 503h316v55c-103 35-213 35-316 0z" fill="#6c3e2d"/>
+  <ellipse cx="270" cy="505" rx="158" ry="27" fill="#4a2d25"/>
+  <ellipse cx="270" cy="503" rx="139" ry="17" fill="#b87744"/>
+  <path d="M221 499c12-23 42-32 64-20 11 6 18 15 22 26-21 7-49 10-86-6z" fill="#f1ca83" opacity=".9"/>
+  <g fill="none" stroke="#fff1d6" stroke-width="8" stroke-linecap="round" opacity=".6">
+    <path d="M209 429c-22-31 18-48 0-78"/>
+    <path d="M270 421c-22-31 18-48 0-78"/>
+    <path d="M329 429c-22-31 18-48 0-78"/>
+  </g>
+  <path d="M508 367c27-89 94-132 170-104 66 25 89 91 54 157-37 72-119 114-202 86-47-16-48-76-22-139z" fill="url(#pastry)"/>
+  <path d="M537 389c41-57 105-85 174-91M529 433c55-33 118-44 193-33M544 475c43-14 91-14 143 1" fill="none" stroke="#ffe2a0" stroke-width="15" stroke-linecap="round" opacity=".75"/>
+  <path d="M554 354c28-42 73-64 123-65M531 414c56-30 118-43 186-37" fill="none" stroke="#9e4b2e" stroke-width="7" stroke-linecap="round" opacity=".5"/>
+  <g fill="#fff0d0" opacity=".85">
+    <circle cx="588" cy="340" r="6"/><circle cx="649" cy="319" r="5"/><circle cx="698" cy="365" r="6"/>
+    <circle cx="579" cy="434" r="5"/><circle cx="663" cy="454" r="6"/>
+  </g>
+</svg>

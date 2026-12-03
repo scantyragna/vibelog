@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" role="img" aria-label="Waffle throw blanket">
+  <defs>
+    <linearGradient id="throwBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e8dfd1"/>
+      <stop offset="1" stop-color="#d5c6b2"/>
+    </linearGradient>
+    <linearGradient id="throwTop" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f2eadd"/>
+      <stop offset="1" stop-color="#ded1bf"/>
+    </linearGradient>
+    <pattern id="waffle" width="26" height="26" patternUnits="userSpaceOnUse">
+      <rect width="26" height="26" fill="none"/>
+      <path d="M0 0h26v26H0z" fill="none" stroke="#b8a68e" stroke-width="2" opacity=".45"/>
+      <path d="M13 0v26M0 13h26" stroke="#b8a68e" stroke-width="1.2" opacity=".3"/>
+    </pattern>
+    <filter id="throwShadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="16"/>
+    </filter>
+    <filter id="throwGrain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="27"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.055"/></feComponentTransfer>
+    </filter>
+  </defs>
+  <rect width="800" height="800" fill="url(#throwBg)"/>
+  <circle cx="400" cy="350" r="232" fill="#e0d4c2"/>
+  <ellipse cx="408" cy="650" rx="236" ry="34" fill="#9f8a70" opacity=".32" filter="url(#throwShadow)"/>
+  <g transform="rotate(-4 400 430)">
+    <rect x="206" y="448" width="392" height="138" rx="22" fill="#cbbca8"/>
+    <rect x="222" y="418" width="392" height="138" rx="22" fill="#ddcfbb"/>
+    <rect x="238" y="388" width="392" height="138" rx="22" fill="url(#throwTop)"/>
+    <rect x="238" y="388" width="392" height="138" rx="22" fill="url(#waffle)"/>
+    <path d="M238 458h392" stroke="#b5a288" stroke-width="2" opacity=".4"/>
+    <g stroke="#c2b19a" stroke-width="5" stroke-linecap="round">
+      <path d="M630 402h18M632 418h20M630 434h18M632 450h20M630 466h18M632 482h20M630 498h18"/>
+    </g>
+    <rect x="252" y="500" width="110" height="8" rx="4" fill="#8d9a7e" opacity=".55"/>
+  </g>
+  <rect width="800" height="800" filter="url(#throwGrain)" opacity=".5"/>
+</svg>

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" role="img" aria-label="Linen table runner">
+  <defs>
+    <linearGradient id="runnerBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#eae1d3"/>
+      <stop offset="1" stop-color="#d8c9b5"/>
+    </linearGradient>
+    <linearGradient id="runnerCloth" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#a9977c"/>
+      <stop offset="0.18" stop-color="#c3b39b"/>
+      <stop offset="0.5" stop-color="#b3a187"/>
+      <stop offset="0.82" stop-color="#c9baa3"/>
+      <stop offset="1" stop-color="#9f8d73"/>
+    </linearGradient>
+    <filter id="runnerShadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="14"/>
+    </filter>
+    <filter id="runnerGrain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="21"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.06"/></feComponentTransfer>
+    </filter>
+  </defs>
+  <rect width="800" height="800" fill="url(#runnerBg)"/>
+  <rect x="150" y="120" width="500" height="560" rx="10" fill="#e2d5c4"/>
+  <ellipse cx="404" cy="666" rx="210" ry="26" fill="#9d866c" opacity=".28" filter="url(#runnerShadow)"/>
+  <path d="M300 156h200v430c0 34-22 58-50 76-12 8-24 18-30 34h-40c-6-16-18-26-30-34-28-18-50-42-50-76z" fill="url(#runnerCloth)"/>
+  <g stroke="#938167" stroke-width="2.5" opacity=".55" fill="none">
+    <path d="M320 170v452c0 26 12 44 30 58"/>
+    <path d="M360 170v478"/>
+    <path d="M400 170v492"/>
+    <path d="M440 170v478"/>
+    <path d="M480 170v452c0 26-12 44-30 58"/>
+  </g>
+  <g stroke="#d3c5af" stroke-width="2" opacity=".5" fill="none">
+    <path d="M306 200h188M306 320h188M306 440h188M306 560h188"/>
+  </g>
+  <g stroke="#8f7d63" stroke-width="3" opacity=".5" stroke-linecap="round">
+    <path d="M312 682v18M328 680v20M344 682v18M360 680v20M376 682v18M392 680v20M408 682v18M424 680v20M440 682v18M456 680v20M472 682v18M488 680v20"/>
+  </g>
+  <rect x="196" y="690" width="408" height="10" rx="5" fill="#b8a58c" opacity=".5"/>
+  <rect width="800" height="800" filter="url(#runnerGrain)" opacity=".5"/>
+</svg>

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" role="img" aria-label="Oak serving board">
+  <defs>
+    <linearGradient id="boardBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ece2d2"/>
+      <stop offset="1" stop-color="#d9cab6"/>
+    </linearGradient>
+    <linearGradient id="boardWood" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#c99a68"/>
+      <stop offset="0.5" stop-color="#b5834f"/>
+      <stop offset="1" stop-color="#96683b"/>
+    </linearGradient>
+    <filter id="boardShadow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+    <filter id="boardGrain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.7" numOctaves="2" seed="12"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.06"/></feComponentTransfer>
+    </filter>
+  </defs>
+  <rect width="800" height="800" fill="url(#boardBg)"/>
+  <path d="M208 700V330a192 192 0 0 1 384 0v370z" fill="#e5d9c7"/>
+  <ellipse cx="414" cy="666" rx="190" ry="28" fill="#a38665" opacity=".32" filter="url(#boardShadow)"/>
+  <path d="M388 182h44v84c0 22 10 40 28 54 46 36 72 86 72 148v150c0 32-26 58-58 58H326c-32 0-58-26-58-58V468c0-62 26-112 72-148 18-14 28-32 28-54v-84z" fill="url(#boardWood)"/>
+  <path d="M330 520h160v92c0 14-12 26-26 26H356c-14 0-26-12-26-26z" fill="#a87747" opacity=".55"/>
+  <g fill="none" stroke="#8a5d33" stroke-width="3" opacity=".5" stroke-linecap="round">
+    <path d="M326 512c38-22 76-24 116-6 24 11 44 13 64 5"/>
+    <path d="M310 566c50-18 100-20 148-4 24 8 42 8 58 2"/>
+    <path d="M318 624c42-14 84-14 126 0 22 7 40 7 56 0"/>
+    <path d="M370 280c-8 38-4 68 12 94"/>
+    <path d="M414 272c2 42 8 74 20 98"/>
+  </g>
+  <path d="M390 192h40" stroke="#7c522b" stroke-width="6" stroke-linecap="round" opacity=".6"/>
+  <circle cx="410" cy="196" r="9" fill="#e9dfd0"/>
+  <circle cx="410" cy="196" r="4" fill="#8b6137"/>
+  <rect width="800" height="800" filter="url(#boardGrain)" opacity=".5"/>
+</svg>

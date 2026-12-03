@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" role="img" aria-label="Cinnamon morning bun">
+  <defs>
+    <linearGradient id="bunBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff0d3"/>
+      <stop offset="1" stop-color="#f6c995"/>
+    </linearGradient>
+    <radialGradient id="bunCrust" cx="44%" cy="35%" r="70%">
+      <stop offset="0" stop-color="#f3c878"/>
+      <stop offset=".62" stop-color="#d8873f"/>
+      <stop offset="1" stop-color="#a94f2c"/>
+    </radialGradient>
+    <linearGradient id="bunFold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffe2a1"/>
+      <stop offset="1" stop-color="#c96633"/>
+    </linearGradient>
+    <filter id="bunShadow" x="-30%" y="-30%" width="160%" height="170%">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+  </defs>
+  <rect width="800" height="800" fill="url(#bunBg)"/>
+  <circle cx="640" cy="145" r="95" fill="#fff8e9" opacity=".55"/>
+  <path d="M0 620c142-55 245-42 385 8 151 54 273 35 415-13v185H0z" fill="#e8b47d" opacity=".48"/>
+  <ellipse cx="406" cy="610" rx="235" ry="56" fill="#8d492e" opacity=".25" filter="url(#bunShadow)"/>
+  <path d="M164 414c15-132 117-226 240-226 125 0 229 99 235 232 5 100-77 176-230 181-147 5-256-58-245-187z" fill="url(#bunCrust)"/>
+  <path d="M226 420c9-91 82-158 172-158 91 0 164 69 168 160 4 67-56 116-168 121-108 5-179-39-172-123z" fill="#f3bd68"/>
+  <path d="M288 417c4-56 48-97 105-97 58 0 102 44 103 99 1 36-36 62-104 65-65 3-106-21-104-67z" fill="url(#bunFold)"/>
+  <path d="M337 417c2-29 25-51 55-51 31 0 54 24 54 52 0 18-20 32-55 33-34 1-55-11-54-34z" fill="#9d482b"/>
+  <path d="M184 396c25-101 104-165 210-174M216 488c50 57 131 81 235 69M488 226c80 49 127 129 125 218" fill="none" stroke="#ffe0a2" stroke-width="12" stroke-linecap="round" opacity=".7"/>
+  <g fill="#fff4dd">
+    <circle cx="300" cy="285" r="7"/><circle cx="354" cy="247" r="6"/><circle cx="423" cy="252" r="7"/>
+    <circle cx="482" cy="285" r="6"/><circle cx="538" cy="338" r="7"/><circle cx="266" cy="352" r="6"/>
+    <circle cx="324" cy="532" r="7"/><circle cx="436" cy="547" r="6"/><circle cx="510" cy="503" r="7"/>
+  </g>
+  <g fill="#a94f2c" opacity=".5">
+    <circle cx="258" cy="445" r="5"/><circle cx="350" cy="284" r="4"/><circle cx="492" cy="397" r="5"/>
+    <circle cx="393" cy="523" r="4"/><circle cx="555" cy="453" r="4"/>
+  </g>
+</svg>

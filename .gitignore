@@ -1,0 +1,25 @@
+# dependencies
+/node_modules
+
+# next.js
+/.next
+/out
+next-env.d.ts
+tsconfig.tsbuildinfo
+
+# local data & uploads
+/data
+/public/uploads/*
+!/public/uploads/.gitkeep
+
+# env
+.env*
+!.env.example
+
+# local design-tool state
+/.impeccable
+
+# misc
+*.log
+.DS_Store
+Thumbs.db

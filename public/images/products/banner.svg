@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" role="img" aria-label="A large vinyl banner with a bold geometric print">
+  <defs>
+    <linearGradient id="banBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e7ddce"/>
+      <stop offset="1" stop-color="#d3c2ac"/>
+    </linearGradient>
+    <linearGradient id="banPrint" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#35543f"/>
+      <stop offset="1" stop-color="#22382a"/>
+    </linearGradient>
+    <filter id="banShadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="16"/>
+    </filter>
+    <filter id="banGrain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="8"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.05"/></feComponentTransfer>
+    </filter>
+    <pattern id="banGrid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0v40" fill="none" stroke="#fdf8ee" stroke-width="1" opacity=".12"/>
+    </pattern>
+  </defs>
+
+  <rect width="800" height="800" fill="url(#banBg)"/>
+  <circle cx="148" cy="148" r="110" fill="#f2e9dc" opacity=".7"/>
+  <circle cx="676" cy="660" r="140" fill="#c9b59d" opacity=".5"/>
+
+  <g transform="rotate(-5 400 400)">
+    <rect x="92" y="204" width="616" height="392" rx="4" fill="#9c8a73" opacity=".45" filter="url(#banShadow)"/>
+    <rect x="78" y="184" width="616" height="392" rx="4" fill="#f8f1e5"/>
+    <rect x="88" y="194" width="596" height="372" fill="url(#banPrint)"/>
+    <rect x="88" y="194" width="596" height="372" fill="url(#banGrid)"/>
+
+    <circle cx="230" cy="360" r="110" fill="#b06a48"/>
+    <circle cx="230" cy="360" r="76" fill="#d99a72"/>
+    <path d="M388 272h238v44H388zM388 336h184v28H388zM388 384h220v28H388z" fill="#fdf8ee"/>
+    <path d="M388 436h150v28H388z" fill="#e8c46b"/>
+    <path d="M388 492c58-28 116-28 174 0" fill="none" stroke="#fdf8ee" stroke-width="8" stroke-linecap="round"/>
+    <circle cx="590" cy="506" r="28" fill="none" stroke="#e8c46b" stroke-width="8"/>
+    <path d="M574 506h32M590 490v32" stroke="#e8c46b" stroke-width="8" stroke-linecap="round"/>
+
+    <g fill="#f8f1e5">
+      <circle cx="104" cy="210" r="8"/><circle cx="668" cy="210" r="8"/>
+      <circle cx="104" cy="550" r="8"/><circle cx="668" cy="550" r="8"/>
+    </g>
+    <g fill="#8f7d66">
+      <circle cx="104" cy="210" r="3"/><circle cx="668" cy="210" r="3"/>
+      <circle cx="104" cy="550" r="3"/><circle cx="668" cy="550" r="3"/>
+    </g>
+  </g>
+
+  <g transform="translate(562 594) rotate(8)">
+    <rect x="0" y="0" width="126" height="126" rx="10" fill="#f8f1e5" stroke="#d6c7b2" stroke-width="3"/>
+    <rect x="14" y="14" width="98" height="62" fill="#b06a48"/>
+    <path d="M14 90h98M14 104h60" stroke="#8b806f" stroke-width="6" stroke-linecap="round"/>
+    <text x="63" y="116" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="11" letter-spacing="2" fill="#6b7066">2 × 4 FT</text>
+  </g>
+
+  <rect width="800" height="800" filter="url(#banGrain)" opacity=".5"/>
+</svg>

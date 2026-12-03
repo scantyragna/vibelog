@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1100" role="img" aria-label="A print studio still life with posters, colour swatches and paper">
+  <defs>
+    <linearGradient id="phBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ddd0bf"/>
+      <stop offset="0.55" stop-color="#e9dfd0"/>
+      <stop offset="1" stop-color="#cfbda6"/>
+    </linearGradient>
+    <linearGradient id="phArch" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f6efe3"/>
+      <stop offset="1" stop-color="#e8dccb"/>
+    </linearGradient>
+    <linearGradient id="phPoster" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#35543f"/>
+      <stop offset="1" stop-color="#22382a"/>
+    </linearGradient>
+    <linearGradient id="phPaper" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fffdf8"/>
+      <stop offset="1" stop-color="#f3eadc"/>
+    </linearGradient>
+    <radialGradient id="phSun" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#f0dcb5" stop-opacity=".95"/>
+      <stop offset="1" stop-color="#f0dcb5" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="phShadow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+    <filter id="phGrain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="63"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.05"/></feComponentTransfer>
+    </filter>
+  </defs>
+
+  <rect width="900" height="1100" fill="url(#phBg)"/>
+  <circle cx="700" cy="210" r="260" fill="url(#phSun)"/>
+  <path d="M130 1040V460a320 320 0 0 1 640 0v580z" fill="url(#phArch)"/>
+  <rect x="130" y="800" width="640" height="240" fill="#cbb9a2"/>
+  <rect x="130" y="800" width="640" height="10" fill="#b8a48d" opacity=".55"/>
+
+  <g transform="translate(198 268) rotate(-3 240 330)">
+    <rect x="0" y="0" width="430" height="570" rx="12" fill="#8f7860" opacity=".28" filter="url(#phShadow)"/>
+    <rect x="-14" y="-14" width="430" height="570" rx="12" fill="#f8f1e5" stroke="#d9cbb9" stroke-width="3"/>
+    <rect x="0" y="0" width="402" height="542" rx="4" fill="url(#phPoster)"/>
+    <circle cx="196" cy="190" r="112" fill="#e8c46b"/>
+    <circle cx="196" cy="190" r="78" fill="#b06a48"/>
+    <path d="M62 356h278M62 398h210M62 440h244" stroke="#f4ecdf" stroke-width="16" stroke-linecap="round"/>
+    <path d="M62 92h108" stroke="#8fa184" stroke-width="10" stroke-linecap="round"/>
+    <path d="M62 486h154" stroke="#e8c46b" stroke-width="12" stroke-linecap="round"/>
+  </g>
+
+  <g transform="translate(548 456) rotate(7)">
+    <rect x="0" y="0" width="220" height="300" rx="8" fill="#8f7860" opacity=".25" filter="url(#phShadow)"/>
+    <rect x="-10" y="-10" width="220" height="300" rx="8" fill="#f8f1e5" stroke="#d9cbb9" stroke-width="3"/>
+    <rect x="0" y="0" width="200" height="280" rx="3" fill="#b06a48"/>
+    <path d="M34 74h132M34 104h96M34 134h118" stroke="#f4ecdf" stroke-width="11" stroke-linecap="round"/>
+    <circle cx="100" cy="202" r="36" fill="#e8c46b"/>
+    <path d="M100 166v72M64 202h72" stroke="#35543f" stroke-width="8" stroke-linecap="round"/>
+  </g>
+
+  <ellipse cx="450" cy="816" rx="290" ry="26" fill="#8f7860" opacity=".25" filter="url(#phShadow)"/>
+
+  <g transform="translate(188 760)">
+    <rect x="0" y="62" width="240" height="18" rx="6" fill="#8b765d"/>
+    <rect x="12" y="44" width="216" height="20" rx="6" fill="#b8a68d"/>
+    <rect x="4" y="24" width="232" height="22" rx="6" fill="#d8c7ae"/>
+    <rect x="18" y="2" width="204" height="24" rx="6" fill="url(#phPaper)"/>
+    <path d="M40 14h120" stroke="#d6c7b2" stroke-width="4" stroke-linecap="round"/>
+  </g>
+
+  <g transform="translate(480 742)">
+    <rect x="0" y="0" width="210" height="132" rx="10" fill="#f8f1e5" stroke="#d9cbb9" stroke-width="3"/>
+    <rect x="16" y="16" width="84" height="58" rx="4" fill="#35543f"/>
+    <rect x="110" y="16" width="84" height="58" rx="4" fill="#b06a48"/>
+    <rect x="16" y="84" width="84" height="34" rx="4" fill="#e8c46b"/>
+    <rect x="110" y="84" width="84" height="34" rx="4" fill="#2f3a33"/>
+    <circle cx="58" cy="45" r="14" fill="#e8c46b"/>
+    <path d="M132 45h40" stroke="#f4ecdf" stroke-width="8" stroke-linecap="round"/>
+  </g>
+
+  <g transform="translate(662 756) rotate(12)">
+    <rect x="0" y="0" width="82" height="148" rx="12" fill="#2f3a33"/>
+    <rect x="10" y="12" width="62" height="88" rx="6" fill="#f4ecdf"/>
+    <path d="M24 34h34M24 50h22M24 66h30" stroke="#8b806f" stroke-width="4" stroke-linecap="round"/>
+    <rect x="28" y="112" width="26" height="8" rx="4" fill="#8e8a82"/>
+  </g>
+
+  <g transform="translate(300 820)">
+    <rect x="0" y="0" width="150" height="22" rx="11" fill="#35543f"/>
+    <rect x="14" y="22" width="122" height="22" rx="11" fill="#b06a48"/>
+    <rect x="4" y="44" width="142" height="22" rx="11" fill="#e8c46b"/>
+    <rect x="22" y="66" width="106" height="22" rx="11" fill="#2f3a33"/>
+    <circle cx="150" cy="18" r="9" fill="#8fa184"/>
+  </g>
+
+  <g transform="translate(214 872)">
+    <rect x="0" y="0" width="110" height="42" rx="8" fill="#f4ecdf" stroke="#d9cbb9" stroke-width="2"/>
+    <circle cx="24" cy="21" r="10" fill="#b06a48"/>
+    <path d="M44 16h48M44 27h32" stroke="#8b806f" stroke-width="4" stroke-linecap="round"/>
+  </g>
+
+  <g transform="translate(586 876)">
+    <path d="M0 0h92l-8 56H8z" fill="#f4ecdf"/>
+    <path d="M4 0h84" stroke="#d9cbb9" stroke-width="4"/>
+    <path d="M20 20h52M20 34h34" stroke="#b06a48" stroke-width="5" stroke-linecap="round"/>
+    <path d="M46-10v10" stroke="#8b806f" stroke-width="4" stroke-linecap="round"/>
+  </g>
+
+  <rect width="900" height="1100" filter="url(#phGrain)" opacity=".5"/>
+</svg>

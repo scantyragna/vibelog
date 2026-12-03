@@ -1,0 +1,27 @@
+{
+  "name": "aster-oak-catalogue",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A simple catalogue and order platform with an owner CMS.",
+  "engines": {
+    "node": ">=22.5.0 <23.0.0"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "reset": "node scripts/reset-db.mjs"
+  },
+  "dependencies": {
+    "next": "15.5.29",
+    "react": "19.1.10",
+    "react-dom": "19.1.10"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.9.0"
+  }
+}

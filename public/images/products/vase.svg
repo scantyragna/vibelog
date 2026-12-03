@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" role="img" aria-label="Ribbed ceramic vase">
+  <defs>
+    <linearGradient id="vaseBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e9dfd0"/>
+      <stop offset="1" stop-color="#d7c8b4"/>
+    </linearGradient>
+    <linearGradient id="vaseClay" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#a5ad96"/>
+      <stop offset="0.28" stop-color="#c3c7b2"/>
+      <stop offset="0.62" stop-color="#b2b89f"/>
+      <stop offset="1" stop-color="#8e9780"/>
+    </linearGradient>
+    <filter id="vaseShadow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="16"/>
+    </filter>
+    <filter id="vaseGrain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="51"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.06"/></feComponentTransfer>
+    </filter>
+  </defs>
+  <rect width="800" height="800" fill="url(#vaseBg)"/>
+  <path d="M212 700V360a188 188 0 0 1 376 0v340z" fill="#e3d7c5"/>
+  <circle cx="400" cy="340" r="154" fill="#eee4d5" opacity=".5"/>
+  <ellipse cx="406" cy="666" rx="146" ry="24" fill="#9c846a" opacity=".32" filter="url(#vaseShadow)"/>
+  <g stroke="#8c7d5f" stroke-width="4" fill="none" stroke-linecap="round">
+    <path d="M402 452c-18-92-52-152-104-196"/>
+    <path d="M404 448c22-84 62-140 114-174"/>
+    <path d="M400 446c2-72 14-132 34-184"/>
+    <path d="M330 320c-28-6-48-20-62-42"/>
+    <path d="M474 330c26-4 46-16 60-36"/>
+    <path d="M430 288c-18-10-28-26-32-46"/>
+  </g>
+  <g fill="#a7ad94" opacity=".9">
+    <ellipse cx="298" cy="258" rx="18" ry="9" transform="rotate(-38 298 258)"/>
+    <ellipse cx="340" cy="298" rx="15" ry="7" transform="rotate(-52 340 298)"/>
+    <ellipse cx="516" cy="274" rx="18" ry="9" transform="rotate(34 516 274)"/>
+    <ellipse cx="470" cy="306" rx="15" ry="7" transform="rotate(46 470 306)"/>
+    <ellipse cx="404" cy="268" rx="14" ry="7" transform="rotate(-8 404 268)"/>
+    <ellipse cx="270" cy="278" rx="12" ry="6" transform="rotate(-28 270 278)"/>
+  </g>
+  <path d="M338 452c-12 30-20 66-20 102v78c0 12 10 22 22 22h120c12 0 22-10 22-22v-78c0-36-8-72-20-102-6-14-16-24-16-40v-18h-92v18c0 16-10 26-16 40z" fill="url(#vaseClay)"/>
+  <g stroke="#8d967d" stroke-width="4" fill="none" opacity=".75">
+    <path d="M356 466v172M376 462v178M396 460v182M416 460v182M436 462v178M456 466v172"/>
+  </g>
+  <ellipse cx="400" cy="452" rx="62" ry="12" fill="#7e8970"/>
+  <ellipse cx="400" cy="452" rx="48" ry="7" fill="#4f5a45"/>
+  <path d="M342 560c38 12 78 12 116 0" fill="none" stroke="#dde0cf" stroke-width="5" opacity=".45"/>
+  <rect width="800" height="800" filter="url(#vaseGrain)" opacity=".5"/>
+</svg>
