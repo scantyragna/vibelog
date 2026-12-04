@@ -73,7 +73,7 @@ export async function submitInquiryAction(
   let categoryId: number | null = null;
   if (values.category_id) {
     const parsed = Number(values.category_id);
-    const category = db
+    const category = await db
       .prepare("SELECT id FROM categories WHERE id = ?")
       .get(parsed);
     if (!category) {
@@ -86,7 +86,7 @@ export async function submitInquiryAction(
   let productId: number | null = null;
   if (values.product_id) {
     const parsed = Number(values.product_id);
-    const product = db
+    const product = await db
       .prepare(
         "SELECT id, category_id FROM products WHERE id = ? AND published = 1"
       )
@@ -105,11 +105,11 @@ export async function submitInquiryAction(
     return { fieldErrors, values };
   }
 
-  const reference = generateInquiryReference();
+  const reference = await generateInquiryReference();
   const now = new Date().toISOString();
 
   try {
-    db.prepare(
+    await db.prepare(
       `INSERT INTO inquiries (
         reference, name, email, phone, company, category_id, product_id,
         quantity, budget, deadline, message, status, created_at, updated_at
@@ -166,7 +166,7 @@ export async function updateInquiryAction(formData: FormData): Promise<void> {
   }
 
   const db = getDb();
-  const existing = db
+  const existing = await db
     .prepare("SELECT id FROM inquiries WHERE id = ? AND owner_id = ?")
     .get(id, owner.id);
 
@@ -175,7 +175,7 @@ export async function updateInquiryAction(formData: FormData): Promise<void> {
   }
 
   try {
-    db.prepare(
+    await db.prepare(
       "UPDATE inquiries SET status = ?, admin_note = ?, updated_at = ? WHERE id = ? AND owner_id = ?"
     ).run(status, adminNote, new Date().toISOString(), id, owner.id);
   } catch (error) {

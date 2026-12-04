@@ -14,8 +14,8 @@ export const metadata: Metadata = {
   title: "About the studio",
 };
 
-export default function AboutPage() {
-  const settings = getSettings();
+export default async function AboutPage() {
+  const settings = await getSettings();
 
   return (
     <>

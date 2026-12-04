@@ -23,7 +23,7 @@ export default async function CategoriesPage({
 
   const user = await requireAdmin();
   const categories = toPlainRows(
-    getDb().prepare(
+    await getDb().prepare(
       `SELECT c.*, COUNT(p.id) AS product_count
        FROM categories c
        LEFT JOIN products p ON p.category_id = c.id AND p.owner_id = ?

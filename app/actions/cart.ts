@@ -36,7 +36,7 @@ export async function addToCartAction(formData: FormData): Promise<void> {
     redirect(withQuery(redirectTo, { error: "That product could not be found." }));
   }
 
-  const product = getDb()
+  const product = await getDb()
     .prepare("SELECT id, name, stock, published FROM products WHERE id = ?")
     .get(productId) as CartProduct | undefined;
 
@@ -97,7 +97,7 @@ export async function updateCartAction(formData: FormData): Promise<void> {
   }
 
   const quantity = quantityFrom(formData, cart[key] ?? 1);
-  const product = getDb()
+  const product = await getDb()
     .prepare("SELECT id, name, stock, published FROM products WHERE id = ?")
     .get(productId) as CartProduct | undefined;
 

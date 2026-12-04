@@ -23,9 +23,9 @@ type ProductPageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
-function getProduct(slug: string): ProductWithCategory | undefined {
+async function getProduct(slug: string): Promise<ProductWithCategory | undefined> {
   return toPlainRow(
-    getDb().prepare(
+    await getDb().prepare(
       `SELECT p.*, c.name AS category_name, c.slug AS category_slug
        FROM products p
        LEFT JOIN categories c ON c.id = p.category_id
@@ -40,7 +40,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const product = getProduct(slug);
+  const product = await getProduct(slug);
 
   if (!product) return { title: "Product not found" };
 
@@ -56,11 +56,11 @@ export default async function ProductPage({
 }: ProductPageProps) {
   const { slug } = await params;
   const query = await searchParams;
-  const product = getProduct(slug);
+  const product = await getProduct(slug);
 
   if (!product) notFound();
 
-  const settings = getSettings();
+  const settings = await getSettings();
   const db = getDb();
   const added = firstParam(query.added);
   const error = firstParam(query.error);
@@ -74,7 +74,7 @@ export default async function ProductPage({
     : 0;
 
   const related = toPlainRows(
-    db.prepare(
+    await db.prepare(
       `SELECT p.*, c.name AS category_name, c.slug AS category_slug
        FROM products p
        LEFT JOIN categories c ON c.id = p.category_id

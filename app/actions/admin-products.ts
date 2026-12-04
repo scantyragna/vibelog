@@ -9,7 +9,7 @@ import type { ActionState, Product } from "@/lib/types";
 import { deleteUploadedImage, isValidImageSource, saveImageUpload } from "@/lib/uploads";
 import { slugify } from "@/lib/utils";
 
-function uniqueSlug(base: string, excludeId: number | null): string {
+async function uniqueSlug(base: string, excludeId: number | null): Promise<string> {
   const db = getDb();
   const check = db.prepare(
     "SELECT 1 AS found FROM products WHERE slug = ? AND id != ?"
@@ -17,7 +17,7 @@ function uniqueSlug(base: string, excludeId: number | null): string {
   let candidate = base;
   let suffix = 2;
 
-  while (check.get(candidate, excludeId ?? -1)) {
+  while (await check.get(candidate, excludeId ?? -1)) {
     candidate = `${base}-${suffix}`;
     suffix += 1;
   }
@@ -40,7 +40,7 @@ export async function saveProductAction(
   }
 
   const existing = id
-    ? (db.prepare("SELECT * FROM products WHERE id = ? AND owner_id = ?").get(id, owner.id) as
+    ? (await db.prepare("SELECT * FROM products WHERE id = ? AND owner_id = ?").get(id, owner.id) as
         | Product
         | undefined)
     : undefined;
@@ -117,7 +117,7 @@ export async function saveProductAction(
   let categoryId: number | null = null;
   if (categoryRaw) {
     const parsed = Number(categoryRaw);
-    const category = db
+    const category = await db
       .prepare("SELECT id FROM categories WHERE id = ? AND owner_id = ?")
       .get(parsed, owner.id);
     if (!category) {
@@ -147,12 +147,12 @@ export async function saveProductAction(
     uploadedImage = upload.path;
   }
 
-  const slug = uniqueSlug(slugify(slugInput || name), id ?? null);
+  const slug = await uniqueSlug(slugify(slugInput || name), id ?? null);
   const now = new Date().toISOString();
 
   try {
     if (id && existing) {
-      db.prepare(
+      await db.prepare(
         `UPDATE products SET
           category_id = ?, name = ?, slug = ?, description = ?, price_cents = ?,
           compare_at_cents = ?, sku = ?, stock = ?, image = ?, unit_label = ?,
@@ -188,7 +188,7 @@ export async function saveProductAction(
         await deleteUploadedImage(existing.image);
       }
     } else {
-      db.prepare(
+      await db.prepare(
         `INSERT INTO products (
           owner_id, category_id, name, slug, description, price_cents, compare_at_cents,
           sku, stock, image, unit_label, turnaround, made_to_order, featured,
@@ -239,7 +239,7 @@ export async function deleteProductAction(formData: FormData): Promise<void> {
   }
 
   const db = getDb();
-  const product = db
+  const product = await db
     .prepare("SELECT id, image FROM products WHERE id = ? AND owner_id = ?")
     .get(id, owner.id) as Pick<Product, "id" | "image"> | undefined;
 
@@ -247,7 +247,7 @@ export async function deleteProductAction(formData: FormData): Promise<void> {
     redirect("/admin/products?error=That+product+could+not+be+found.");
   }
 
-  db.prepare("DELETE FROM products WHERE id = ? AND owner_id = ?").run(id, owner.id);
+  await db.prepare("DELETE FROM products WHERE id = ? AND owner_id = ?").run(id, owner.id);
   if (product.image.startsWith("/uploads/")) {
     await deleteUploadedImage(product.image);
   }
@@ -267,7 +267,7 @@ export async function toggleProductAction(formData: FormData): Promise<void> {
   }
 
   const db = getDb();
-  const product = db
+  const product = await db
     .prepare("SELECT id, published FROM products WHERE id = ? AND owner_id = ?")
     .get(id, owner.id) as Pick<Product, "id" | "published"> | undefined;
 
@@ -276,7 +276,7 @@ export async function toggleProductAction(formData: FormData): Promise<void> {
   }
 
   const nextPublished = product.published ? 0 : 1;
-  db.prepare(
+  await db.prepare(
     "UPDATE products SET published = ?, updated_at = ? WHERE id = ? AND owner_id = ?"
   ).run(nextPublished, new Date().toISOString(), id, owner.id);
 

@@ -33,7 +33,7 @@ export async function generateMetadata({
   params: Promise<{ number: string }>;
 }): Promise<Metadata> {
   const { number } = await params;
-  const order = getOrderByNumber(number);
+  const order = await getOrderByNumber(number);
 
   return {
     title: order ? `Order ${order.order_number}` : "Order not found",
@@ -48,17 +48,19 @@ export default async function OrderPage({
   const query = await searchParams;
   const token = firstParam(query.token);
 
-  const order = getOrderByAccess(number, token);
+  const order = await getOrderByAccess(number, token);
   if (!order) notFound();
 
-  const settings = getSettings(order.owner_id ?? undefined);
+  const settings = await getSettings(order.owner_id ?? undefined);
   const store = order.owner_id
-    ? getDb().prepare("SELECT slug FROM stores WHERE owner_id = ?").get(order.owner_id) as
+    ? await getDb().prepare("SELECT slug FROM stores WHERE owner_id = ?").get(order.owner_id) as
         | { slug: string }
         | undefined
     : undefined;
-  const items = getOrderItems(order.id);
-  const invoice = getInvoiceByOrderId(order.id);
+  const [items, invoice] = await Promise.all([
+    getOrderItems(order.id),
+    getInvoiceByOrderId(order.id),
+  ]);
   const firstName = order.customer_name.split(" ")[0];
   const itemCount = items.reduce((total, item) => total + item.quantity, 0);
   const voicemailThread = await ensureVoicemailThread({

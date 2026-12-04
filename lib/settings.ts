@@ -1,11 +1,11 @@
 import { getDb, toPlainRow } from "@/lib/db";
 import type { Settings } from "@/lib/types";
 
-export function getSettings(ownerId?: number): Settings {
+export async function getSettings(ownerId?: number): Promise<Settings> {
   const db = getDb();
   const tenantSettings = ownerId
     ? toPlainRow(
-        db.prepare(
+        (await db.prepare(
           `SELECT id, slug AS store_slug, name AS store_name, brand_tag, logo_image,
                   theme_primary, theme_accent, business_type, tagline,
                   email AS contact_email, phone, whatsapp, address, instagram,
@@ -13,11 +13,11 @@ export function getSettings(ownerId?: number): Settings {
                   free_shipping_threshold_cents, announcement, hero_title, hero_text,
                   about_text, turnaround_note, updated_at
            FROM stores WHERE owner_id = ?`
-        ).get(ownerId) as Settings | undefined
+        ).get(ownerId)) as Settings | undefined
       )
     : undefined;
   const settings = tenantSettings ?? toPlainRow(
-    db.prepare("SELECT * FROM settings WHERE id = 1").get() as Settings | undefined
+    (await db.prepare("SELECT * FROM settings WHERE id = 1").get()) as Settings | undefined
   );
 
   if (!settings) {

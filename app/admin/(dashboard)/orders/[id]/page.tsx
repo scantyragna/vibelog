@@ -45,12 +45,15 @@ export default async function AdminOrderDetailPage({
   if (!Number.isInteger(orderId) || orderId <= 0) notFound();
 
   const user = await requireAdmin();
-  const order = getOrderById(orderId, user.id);
+  const order = await getOrderById(orderId, user.id);
   if (!order) notFound();
 
-  const settings = getSettings(user.id);
-  const items = getOrderItems(order.id);
-  const events = getOrderEvents(order.id).slice().reverse();
+  const settings = await getSettings(user.id);
+  const [items, orderEvents] = await Promise.all([
+    getOrderItems(order.id),
+    getOrderEvents(order.id),
+  ]);
+  const events = orderEvents.slice().reverse();
   const flash = firstParam(query.flash);
   const error = firstParam(query.error);
   const itemCount = items.reduce((total, item) => total + item.quantity, 0);
@@ -66,7 +69,7 @@ export default async function AdminOrderDetailPage({
   const voicemailMessages: VoicemailMessageView[] = voicemailThread
     ? await getVoicemailMessages(voicemailThread.id)
     : [];
-  const invoice = db.prepare("SELECT * FROM invoices WHERE order_id = ? AND owner_id = ?").get(order.id, user.id) as
+  const invoice = await db.prepare("SELECT * FROM invoices WHERE order_id = ? AND owner_id = ?").get(order.id, user.id) as
     | { invoice_number: string; status: string; subtotal_cents: number; shipping_cents: number; total_cents: number; issued_at: string }
     | undefined;
 

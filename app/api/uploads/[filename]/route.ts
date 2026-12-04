@@ -1,6 +1,5 @@
-import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { getUploadsDirectory } from "@/lib/uploads";
+import { getSupabaseAdmin } from "@/lib/supabase-admin";
 
 export const runtime = "nodejs";
 
@@ -25,28 +24,17 @@ export async function GET(
     return new Response("Not found", { status: 404 });
   }
 
-  const directory = getUploadsDirectory();
-  const filePath = path.resolve(directory, filename);
-  if (!filePath.startsWith(`${directory}${path.sep}`)) {
-    return new Response("Not found", { status: 404 });
-  }
-
-  let file: Buffer;
-  try {
-    file = await readFile(filePath);
-  } catch (error) {
-    if (
-      typeof error === "object" &&
-      error !== null &&
-      "code" in error &&
-      error.code === "ENOENT"
-    ) {
+  const { data: file, error } = await getSupabaseAdmin()
+    .storage.from("store-media")
+    .download(filename);
+  if (error) {
+    if (error.statusCode === "404") {
       return new Response("Not found", { status: 404 });
     }
     throw error;
   }
 
-  return new Response(new Uint8Array(file), {
+  return new Response(await file.arrayBuffer(), {
     headers: {
       "Cache-Control": "public, max-age=31536000, immutable",
       "Content-Type": CONTENT_TYPES[path.extname(filename).toLowerCase()],

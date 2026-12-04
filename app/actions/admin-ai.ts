@@ -1,14 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { randomUUID } from "node:crypto";
 import { createOAuthState, decryptOAuthToken, getOAuthConfiguration, signOAuthState, type SocialPlatform } from "@/lib/oauth";
-import { mkdir, writeFile } from "node:fs/promises";
-import path from "node:path";
 import { requireAdmin } from "@/lib/auth";
 import { getDb } from "@/lib/db";
 import { getSettings } from "@/lib/settings";
-import { getUploadsDirectory } from "@/lib/uploads";
+import { deleteUploadedImage, saveAdMediaUpload } from "@/lib/uploads";
 import { getPublicBaseUrl } from "@/lib/public-url";
 import { chatWithGroq, parseJsonObject } from "@/lib/ai/groq";
 
@@ -40,7 +37,7 @@ export async function generateBrandBrief(input: {
   differentiator: string;
 }): Promise<{ ok: true; brief: BrandBrief } | { ok: false; error: string }> {
   const user = await requireAdmin();
-  const settings = getSettings(user.id);
+  const settings = await getSettings(user.id);
 
   try {
     const content = await chatWithGroq([
@@ -83,15 +80,17 @@ export async function generateBrandBrief(input: {
 export async function getAdStudioData() {
   const user = await requireAdmin();
   const db = getDb();
-  const products = db.prepare(`SELECT p.id, p.name, p.slug, p.description, p.price_cents,
+  const [products, categories, creatives, media, connections] = await Promise.all([
+    db.prepare(`SELECT p.id, p.name, p.slug, p.description, p.price_cents,
     p.compare_at_cents, p.image, p.unit_label, p.turnaround, p.featured,
     c.name AS category_name
     FROM products p LEFT JOIN categories c ON c.id = p.category_id
-    WHERE p.owner_id = ? AND p.published = 1 ORDER BY p.featured DESC, p.updated_at DESC`).all(user.id);
-  const categories = db.prepare("SELECT id, name, description FROM categories WHERE owner_id = ? ORDER BY sort_order, name").all(user.id);
-  const creatives = db.prepare("SELECT * FROM ad_creatives WHERE owner_id = ? ORDER BY created_at DESC LIMIT 30").all(user.id);
-  const media = db.prepare("SELECT * FROM ad_media WHERE owner_id = ? ORDER BY created_at DESC").all(user.id);
-  const connections = db.prepare("SELECT * FROM social_connections WHERE owner_id = ? ORDER BY platform").all(user.id);
+    WHERE p.owner_id = ? AND p.published = 1 ORDER BY p.featured DESC, p.updated_at DESC`).all(user.id),
+    db.prepare("SELECT id, name, description FROM categories WHERE owner_id = ? ORDER BY sort_order, name").all(user.id),
+    db.prepare("SELECT * FROM ad_creatives WHERE owner_id = ? ORDER BY created_at DESC LIMIT 30").all(user.id),
+    db.prepare("SELECT * FROM ad_media WHERE owner_id = ? ORDER BY created_at DESC").all(user.id),
+    db.prepare("SELECT * FROM social_connections WHERE owner_id = ? ORDER BY platform").all(user.id),
+  ]);
   return {
     products: JSON.parse(JSON.stringify(products)) as Record<string, unknown>[],
     categories: JSON.parse(JSON.stringify(categories)) as Record<string, unknown>[],
@@ -113,20 +112,17 @@ export async function saveAdMedia(formData: FormData): Promise<{ ok: true } | { 
   const mediaType = file.type.startsWith("video/") ? "video" : file.type.startsWith("image/") ? "image" : null;
   if (!mediaType) return { ok: false, error: "Upload an image or video file." };
 
-  const extensionMap: Record<string, string> = {
-    "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp",
-    "video/mp4": "mp4", "video/webm": "webm", "video/quicktime": "mov",
-  };
-  const extension = extensionMap[file.type];
-  if (!extension) return { ok: false, error: "Use JPG, PNG, WebP, MP4, WebM or MOV." };
+  const upload = await saveAdMediaUpload(file);
+  if (!upload.ok) return upload;
 
-  const directory = getUploadsDirectory();
-  await mkdir(directory, { recursive: true });
-  const fileName = `${randomUUID()}.${extension}`;
-  await writeFile(path.join(directory, fileName), Buffer.from(await file.arrayBuffer()));
-
-  getDb().prepare("INSERT INTO ad_media (owner_id, name, media_type, path) VALUES (?, ?, ?, ?)")
-    .run(user.id, file.name, mediaType, `/uploads/${fileName}`);
+  try {
+    await getDb().prepare("INSERT INTO ad_media (owner_id, name, media_type, path) VALUES (?, ?, ?, ?)")
+      .run(user.id, file.name, mediaType, upload.path);
+  } catch (error) {
+    await deleteUploadedImage(upload.path);
+    console.error("Failed to save ad media:", error);
+    return { ok: false, error: "The uploaded media could not be saved." };
+  }
   revalidatePath("/admin/ad-studio");
   return { ok: true };
 }
@@ -147,7 +143,7 @@ export async function startSocialConnection(formData: FormData): Promise<{ ok: t
     };
   }
 
-  getDb().prepare(`INSERT INTO social_connections (owner_id, platform, handle, status, oauth_state)
+  await getDb().prepare(`INSERT INTO social_connections (owner_id, platform, handle, status, oauth_state)
     VALUES (?, ?, '', 'pending', ?) ON CONFLICT(owner_id, platform) DO UPDATE SET status = 'pending', oauth_state = excluded.oauth_state`)
     .run(user.id, platform, signOAuthState(state));
 
@@ -161,7 +157,7 @@ export async function saveSocialConnection(formData: FormData): Promise<{ ok: tr
   const autoPost = formData.get("auto_post") === "on" ? 1 : 0;
   if (!["Instagram", "Facebook", "TikTok"].includes(platform)) return { ok: false, error: "Choose a supported platform." };
 
-  getDb().prepare(`INSERT INTO social_connections (owner_id, platform, handle, status, auto_post)
+  await getDb().prepare(`INSERT INTO social_connections (owner_id, platform, handle, status, auto_post)
     VALUES (?, ?, ?, 'pending', ?) ON CONFLICT(owner_id, platform) DO UPDATE SET handle = excluded.handle, auto_post = excluded.auto_post`)
     .run(user.id, platform, handle, autoPost);
   revalidatePath("/admin/ad-studio");
@@ -171,12 +167,12 @@ export async function saveSocialConnection(formData: FormData): Promise<{ ok: tr
 export async function publishAd(adId: number): Promise<{ ok: true; message: string } | { ok: false; error: string }> {
   const user = await requireAdmin();
   const db = getDb();
-  const ad = db.prepare("SELECT * FROM ad_creatives WHERE id = ? AND owner_id = ?").get(adId, user.id) as
+  const ad = await db.prepare("SELECT * FROM ad_creatives WHERE id = ? AND owner_id = ?").get(adId, user.id) as
     | (Record<string, unknown> & { platform: string; headline: string; body: string; call_to_action: string; image_url: string })
     | undefined;
   if (!ad) return { ok: false, error: "This ad draft could not be found." };
 
-  const connection = db.prepare("SELECT * FROM social_connections WHERE owner_id = ? AND platform = ?").get(user.id, ad.platform) as
+  const connection = await db.prepare("SELECT * FROM social_connections WHERE owner_id = ? AND platform = ?").get(user.id, ad.platform) as
     | (Record<string, unknown> & { status: string; account_id: string; access_token_encrypted: string; handle: string })
     | undefined;
   if (!connection || connection.status !== "connected" || !connection.access_token_encrypted) {
@@ -258,12 +254,12 @@ export async function publishAd(adId: number): Promise<{ ok: true; message: stri
       throw new Error(`${ad.platform} manual posting requires provider-specific upload setup. OAuth connection alone is not enough.`);
     }
 
-    db.prepare("UPDATE ad_creatives SET status = 'published', published_at = ?, scheduled_at = '' WHERE id = ? AND owner_id = ?")
+    await db.prepare("UPDATE ad_creatives SET status = 'published', published_at = ?, scheduled_at = '' WHERE id = ? AND owner_id = ?")
       .run(new Date().toISOString(), adId, user.id);
     revalidatePath("/admin/ad-studio");
     return { ok: true, message: providerPostId ? `Posted successfully: ${providerPostId}` : "Posted successfully." };
   } catch (error) {
-    db.prepare("UPDATE ad_creatives SET status = 'failed' WHERE id = ? AND owner_id = ?").run(adId, user.id);
+    await db.prepare("UPDATE ad_creatives SET status = 'failed' WHERE id = ? AND owner_id = ?").run(adId, user.id);
     revalidatePath("/admin/ad-studio");
     return { ok: false, error: error instanceof Error ? error.message : `${ad.platform} rejected the post.` };
   }
@@ -284,14 +280,14 @@ export async function applyBrandBrief(brief: BrandBrief): Promise<{ ok: true } |
     brief.announcement.slice(0, 200),
     new Date().toISOString(),
   ];
-  const store = db.prepare("SELECT id FROM stores WHERE owner_id = ?").get(user.id);
+  const store = await db.prepare("SELECT id FROM stores WHERE owner_id = ?").get(user.id);
   if (store) {
-    db.prepare(
+    await db.prepare(
       `UPDATE stores SET hero_title = ?, hero_text = ?, about_text = ?, announcement = ?, updated_at = ?
        WHERE owner_id = ?`
     ).run(...values, user.id);
   } else {
-    db.prepare(
+    await db.prepare(
       `UPDATE settings SET hero_title = ?, hero_text = ?, about_text = ?, announcement = ?, updated_at = ?
        WHERE id = 1`
     ).run(...values);
@@ -308,11 +304,11 @@ export async function generateAdDrafts(input: {
   productId?: number;
 }): Promise<{ ok: true; ads: AdDraft[] } | { ok: false; error: string }> {
   const user = await requireAdmin();
-  const settings = getSettings(user.id);
+  const settings = await getSettings(user.id);
 
   try {
     const db = getDb();
-    const products = db.prepare(`SELECT p.*, c.name AS category_name
+    const products = await db.prepare(`SELECT p.*, c.name AS category_name
       FROM products p LEFT JOIN categories c ON c.id = p.category_id
       WHERE p.owner_id = ? AND p.published = 1 ORDER BY p.featured DESC, p.updated_at DESC`).all(user.id) as Array<Record<string, unknown>>;
     const selectedProduct = input.productId
@@ -365,21 +361,20 @@ export async function generateAdDrafts(input: {
       hashtags: Array.isArray(ad.hashtags) ? ad.hashtags : [],
     }));
 
-    const insert = db.prepare(`INSERT INTO ad_creatives
-      (owner_id, platform, headline, body, call_to_action, hashtags, image_url, product_id, status)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'draft')`);
-    const ids = ads.map((ad) => {
-      const result = insert.run(
-        user.id,
-        ad.platform,
-        ad.headline,
-        ad.body,
-        ad.call_to_action,
-        JSON.stringify(ad.hashtags),
-        ad.image_url,
-        ad.product_id
-      );
-      return Number(result.lastInsertRowid);
+    const ids = await db.transaction(async (tx) => {
+      const insertedIds: number[] = [];
+      for (const ad of ads) {
+        const inserted = await tx.prepare(`INSERT INTO ad_creatives
+          (owner_id, platform, headline, body, call_to_action, hashtags, image_url, product_id, status)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'draft')
+          RETURNING id`).get(user.id, ad.platform, ad.headline, ad.body,
+            ad.call_to_action, JSON.stringify(ad.hashtags), ad.image_url, ad.product_id) as
+          | { id: number }
+          | undefined;
+        if (!inserted) throw new Error("Ad draft insert did not return an ID.");
+        insertedIds.push(Number(inserted.id));
+      }
+      return insertedIds;
     });
 
     return { ok: true, ads: ads.map((ad, index) => ({ ...ad, id: ids[index] })) };

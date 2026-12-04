@@ -32,8 +32,8 @@ export default async function AdminOrdersPage({ searchParams }: OrdersPageProps)
 
   const user = await requireAdmin();
   const db = getDb();
-  const settings = getSettings(user.id);
-  const tenantStore = db
+  const settings = await getSettings(user.id);
+  const tenantStore = await db
     .prepare("SELECT slug FROM stores WHERE owner_id = ?")
     .get(user.id) as { slug: string } | undefined;
 
@@ -56,7 +56,7 @@ export default async function AdminOrdersPage({ searchParams }: OrdersPageProps)
   const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
 
   const orders = toPlainRows(
-    db.prepare(
+    await db.prepare(
       `SELECT o.*,
               COALESCE((SELECT SUM(quantity) FROM order_items WHERE order_id = o.id), 0) AS item_count
        FROM orders o
@@ -65,11 +65,11 @@ export default async function AdminOrdersPage({ searchParams }: OrdersPageProps)
     ).all(...queryParams) as unknown as OrderRow[]
   );
 
-  const total = db
+  const total = await db
     .prepare("SELECT COUNT(*) AS count FROM orders WHERE owner_id = ?")
     .get(user.id) as { count: number };
 
-  const open = db
+  const open = await db
     .prepare(
       "SELECT COUNT(*) AS count FROM orders WHERE owner_id = ? AND status IN ('pending', 'confirmed', 'in_production', 'ready')"
     )

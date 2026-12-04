@@ -17,7 +17,7 @@ export function isInquiryStatus(value: string): value is InquiryStatus {
 
 const REFERENCE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
-export function generateInquiryReference(): string {
+export async function generateInquiryReference(): Promise<string> {
   const db = getDb();
   const exists = db.prepare(
     "SELECT 1 AS found FROM inquiries WHERE reference = ?"
@@ -33,15 +33,15 @@ export function generateInquiryReference(): string {
     }
 
     const reference = `INQ-${suffix}`;
-    if (!exists.get(reference)) return reference;
+    if (!(await exists.get(reference))) return reference;
   }
 
   return `INQ-${Date.now().toString(36).toUpperCase()}`;
 }
 
-export function getInquiryById(id: number, ownerId: number): InquiryWithContext | undefined {
+export async function getInquiryById(id: number, ownerId: number): Promise<InquiryWithContext | undefined> {
   return toPlainRow(
-    getDb().prepare(
+    await getDb().prepare(
       `SELECT i.*, c.name AS category_name, c.slug AS category_slug,
               p.name AS product_name, p.slug AS product_slug
        FROM inquiries i
@@ -52,11 +52,11 @@ export function getInquiryById(id: number, ownerId: number): InquiryWithContext 
   );
 }
 
-export function getInquiryByReference(
+export async function getInquiryByReference(
   reference: string
-): InquiryWithContext | undefined {
+): Promise<InquiryWithContext | undefined> {
   return toPlainRow(
-    getDb().prepare(
+    await getDb().prepare(
       `SELECT i.*, c.name AS category_name, c.slug AS category_slug,
               p.name AS product_name, p.slug AS product_slug
        FROM inquiries i

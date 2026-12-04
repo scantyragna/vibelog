@@ -6,19 +6,19 @@ services:
     buildCommand: npm ci && npm run build
     startCommand: npm run start
     healthCheckPath: /
-    disk:
-      name: vibelogue-data
-      mountPath: /var/data
-      sizeGB: 1
     envVars:
       - key: NODE_VERSION
         value: 22.16.0
       - key: NODE_ENV
         value: production
-      - key: DATABASE_PATH
-        value: /var/data/catalogue.db
-      - key: UPLOADS_DIR
-        value: /var/data/uploads
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: PUBLIC_BASE_URL
+        sync: false
       - key: COOKIE_SECURE
         value: "1"
       - key: AUTH_RATE_LIMIT_SECRET

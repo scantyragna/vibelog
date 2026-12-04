@@ -12,8 +12,8 @@ export default async function AdminLayout({
   children: React.ReactNode;
 }) {
   const user = await requireAdmin();
-  const settings = getSettings(user.id);
-  const tenantStore = getDb().prepare("SELECT name, slug FROM stores WHERE owner_id = ?").get(user.id) as
+  const settings = await getSettings(user.id);
+  const tenantStore = await getDb().prepare("SELECT name, slug FROM stores WHERE owner_id = ?").get(user.id) as
     | { name: string; slug: string }
     | undefined;
   const storeName = tenantStore?.name || settings.store_name;

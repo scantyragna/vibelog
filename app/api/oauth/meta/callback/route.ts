@@ -10,7 +10,7 @@ export async function GET(request: NextRequest) {
 
   const db = getDb();
   const signedState = signOAuthState(state);
-  const connection = db.prepare("SELECT platform FROM social_connections WHERE oauth_state = ? AND status = 'pending'").get(signedState);
+  const connection = await db.prepare("SELECT platform FROM social_connections WHERE oauth_state = ? AND status = 'pending'").get(signedState);
   if (!code || !connection) {
     return NextResponse.redirect(new URL("/admin/ad-studio?oauth_error=Invalid+or+expired+OAuth+state", request.url));
   }
@@ -53,7 +53,7 @@ export async function GET(request: NextRequest) {
     instagram_business_account?: { id: string; name?: string; username?: string };
   } : {};
 
-  db.prepare(`UPDATE social_connections SET status = 'connected', handle = ?, account_id = ?,
+  await db.prepare(`UPDATE social_connections SET status = 'connected', handle = ?, account_id = ?,
     access_token_encrypted = ?, expires_at = ?, oauth_state = '', connected_at = ?
     WHERE oauth_state = ?`).run(
       page?.name || igPayload.instagram_business_account?.name || "Meta account",

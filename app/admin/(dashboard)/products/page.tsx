@@ -36,9 +36,9 @@ async function ProductsContent({ searchParams }: ProductsPageProps) {
 
   const user = await requireAdmin();
   const db = getDb();
-  const settings = getSettings(user.id);
+  const settings = await getSettings(user.id);
   const categories = toPlainRows(
-    db.prepare("SELECT * FROM categories WHERE owner_id = ? ORDER BY sort_order ASC, name ASC")
+    await db.prepare("SELECT * FROM categories WHERE owner_id = ? ORDER BY sort_order ASC, name ASC")
       .all(user.id) as unknown as Category[]
   );
 
@@ -60,7 +60,7 @@ async function ProductsContent({ searchParams }: ProductsPageProps) {
   const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
 
   const products = toPlainRows(
-    db.prepare(
+    await db.prepare(
       `SELECT p.*, c.name AS category_name, c.slug AS category_slug
        FROM products p
        LEFT JOIN categories c ON c.id = p.category_id
@@ -69,7 +69,7 @@ async function ProductsContent({ searchParams }: ProductsPageProps) {
     ).all(...queryParams) as unknown as ProductWithCategory[]
   );
 
-  const total = db
+  const total = await db
     .prepare("SELECT COUNT(*) AS count FROM products WHERE owner_id = ?")
     .get(user.id) as { count: number };
 

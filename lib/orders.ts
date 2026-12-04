@@ -32,7 +32,7 @@ export function isOrderStatus(value: string): value is OrderStatus {
 
 const ORDER_NUMBER_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
-export function generateOrderNumber(): string {
+export async function generateOrderNumber(): Promise<string> {
   const db = getDb();
   const exists = db.prepare(
     "SELECT 1 AS found FROM orders WHERE order_number = ?"
@@ -48,49 +48,49 @@ export function generateOrderNumber(): string {
     }
 
     const number = `IP-${suffix}`;
-    if (!exists.get(number)) return number;
+    if (!(await exists.get(number))) return number;
   }
 
   return `IP-${Date.now().toString(36).toUpperCase()}`;
 }
 
-export function getOrderById(id: number, ownerId: number): Order | undefined {
+export async function getOrderById(id: number, ownerId: number): Promise<Order | undefined> {
   return toPlainRow(
-    getDb().prepare("SELECT * FROM orders WHERE id = ? AND owner_id = ?").get(id, ownerId) as
+    (await getDb().prepare("SELECT * FROM orders WHERE id = ? AND owner_id = ?").get(id, ownerId)) as
       | Order
       | undefined
   );
 }
 
-export function getOrderByNumber(orderNumber: string): Order | undefined {
+export async function getOrderByNumber(orderNumber: string): Promise<Order | undefined> {
   return toPlainRow(
-    getDb()
+    await getDb()
       .prepare("SELECT * FROM orders WHERE order_number = ? COLLATE NOCASE")
       .get(orderNumber) as Order | undefined
   );
 }
 
-export function getOrderByAccess(
+export async function getOrderByAccess(
   orderNumber: string,
   token: string
-): Order | undefined {
+): Promise<Order | undefined> {
   if (!token) return undefined;
 
   return toPlainRow(
-    getDb()
+    (await getDb()
       .prepare(
         "SELECT * FROM orders WHERE order_number = ? COLLATE NOCASE AND access_token = ?"
       )
-      .get(orderNumber, token) as Order | undefined
+      .get(orderNumber, token)) as Order | undefined
   );
 }
 
-export function getOrderByLookup(
+export async function getOrderByLookup(
   orderNumber: string,
   email: string
-): Order | undefined {
+): Promise<Order | undefined> {
   return toPlainRow(
-    getDb()
+    await getDb()
       .prepare(
         "SELECT * FROM orders WHERE order_number = ? COLLATE NOCASE AND email = ? COLLATE NOCASE"
       )
@@ -98,7 +98,7 @@ export function getOrderByLookup(
   );
 }
 
-export function getInvoiceByOrderId(orderId: number): {
+export async function getInvoiceByOrderId(orderId: number): Promise<{
   invoice_number: string;
   status: "draft" | "issued" | "paid" | "cancelled";
   subtotal_cents: number;
@@ -106,9 +106,9 @@ export function getInvoiceByOrderId(orderId: number): {
   total_cents: number;
   issued_at: string;
   paid_at: string;
-} | undefined {
+} | undefined> {
   return toPlainRow(
-    getDb().prepare("SELECT * FROM invoices WHERE order_id = ?").get(orderId) as
+    (await getDb().prepare("SELECT * FROM invoices WHERE order_id = ?").get(orderId)) as
       | {
           invoice_number: string;
           status: "draft" | "issued" | "paid" | "cancelled";
@@ -122,72 +122,61 @@ export function getInvoiceByOrderId(orderId: number): {
   );
 }
 
-export function getOrderItems(orderId: number): OrderItem[] {
+export async function getOrderItems(orderId: number): Promise<OrderItem[]> {
   return toPlainRows(
-    getDb().prepare(
+    await getDb().prepare(
       "SELECT * FROM order_items WHERE order_id = ? ORDER BY id ASC"
     ).all(orderId) as unknown as OrderItem[]
   );
 }
 
-export function getOrderEvents(orderId: number): OrderEvent[] {
+export async function getOrderEvents(orderId: number): Promise<OrderEvent[]> {
   return toPlainRows(
-    getDb().prepare(
+    await getDb().prepare(
       "SELECT * FROM order_events WHERE order_id = ? ORDER BY id ASC"
     ).all(orderId) as unknown as OrderEvent[]
   );
 }
 
-export function getRecentOrders(ownerId: number, limit = 6): Order[] {
+export async function getRecentOrders(ownerId: number, limit = 6): Promise<Order[]> {
   return toPlainRows(
-    getDb()
+    await getDb()
       .prepare("SELECT * FROM orders WHERE owner_id = ? ORDER BY created_at DESC LIMIT ?")
       .all(ownerId, limit) as unknown as Order[]
   );
 }
 
-export function getDashboardStats(ownerId: number): AdminDashboardStats {
+export async function getDashboardStats(ownerId: number): Promise<AdminDashboardStats> {
   const db = getDb();
 
-  const revenue = db
-    .prepare(
+  const [revenue, orderCount, openOrders, products, lowStock, customers, inquiries, newInquiries] = await Promise.all([
+    db.prepare(
       "SELECT COALESCE(SUM(total_cents), 0) AS total FROM orders WHERE owner_id = ? AND status != 'cancelled'"
     )
-    .get(ownerId) as { total: number };
-
-  const orderCount = db
-    .prepare("SELECT COUNT(*) AS count FROM orders WHERE owner_id = ?")
-    .get(ownerId) as { count: number };
-
-  const openOrders = db
-    .prepare(
+      .get(ownerId),
+    db.prepare("SELECT COUNT(*) AS count FROM orders WHERE owner_id = ?").get(ownerId),
+    db.prepare(
       "SELECT COUNT(*) AS count FROM orders WHERE owner_id = ? AND status IN ('pending', 'confirmed', 'in_production', 'ready')"
-    )
-    .get(ownerId) as { count: number };
-
-  const products = db
-    .prepare(
+    ).get(ownerId),
+    db.prepare(
       "SELECT COUNT(*) AS count, COALESCE(SUM(published), 0) AS published FROM products WHERE owner_id = ?"
-    )
-    .get(ownerId) as { count: number; published: number };
-
-  const lowStock = db
-    .prepare(
+    ).get(ownerId),
+    db.prepare(
       "SELECT COUNT(*) AS count FROM products WHERE owner_id = ? AND published = 1 AND made_to_order = 0 AND stock <= 5"
-    )
-    .get(ownerId) as { count: number };
-
-  const customers = db
-    .prepare("SELECT COUNT(DISTINCT email) AS count FROM orders WHERE owner_id = ?")
-    .get(ownerId) as { count: number };
-
-  const inquiries = db
-    .prepare("SELECT COUNT(*) AS count FROM inquiries WHERE owner_id = ?")
-    .get(ownerId) as { count: number };
-
-  const newInquiries = db
-    .prepare("SELECT COUNT(*) AS count FROM inquiries WHERE owner_id = ? AND status = 'new'")
-    .get(ownerId) as { count: number };
+    ).get(ownerId),
+    db.prepare("SELECT COUNT(DISTINCT email) AS count FROM orders WHERE owner_id = ?").get(ownerId),
+    db.prepare("SELECT COUNT(*) AS count FROM inquiries WHERE owner_id = ?").get(ownerId),
+    db.prepare("SELECT COUNT(*) AS count FROM inquiries WHERE owner_id = ? AND status = 'new'").get(ownerId),
+  ]) as [
+    { total: number },
+    { count: number },
+    { count: number },
+    { count: number; published: number },
+    { count: number },
+    { count: number },
+    { count: number },
+    { count: number },
+  ];
 
   return {
     revenueCents: Number(revenue.total),
@@ -202,9 +191,9 @@ export function getDashboardStats(ownerId: number): AdminDashboardStats {
   };
 }
 
-export function getRecentInquiries(ownerId: number, limit = 5): InquiryWithContext[] {
+export async function getRecentInquiries(ownerId: number, limit = 5): Promise<InquiryWithContext[]> {
   return toPlainRows(
-    getDb().prepare(
+    await getDb().prepare(
       `SELECT i.*, c.name AS category_name, c.slug AS category_slug,
               p.name AS product_name, p.slug AS product_slug
        FROM inquiries i
@@ -217,9 +206,9 @@ export function getRecentInquiries(ownerId: number, limit = 5): InquiryWithConte
   );
 }
 
-export function getLowStockProducts(ownerId: number, limit = 5): ProductWithCategory[] {
+export async function getLowStockProducts(ownerId: number, limit = 5): Promise<ProductWithCategory[]> {
   return toPlainRows(
-    getDb().prepare(
+    await getDb().prepare(
       `SELECT p.*, c.name AS category_name, c.slug AS category_slug
        FROM products p
        LEFT JOIN categories c ON c.id = p.category_id
@@ -236,7 +225,7 @@ export type DailySales = {
   totalCents: number;
 };
 
-export function getSalesLast7Days(ownerId: number): DailySales[] {
+export async function getSalesLast7Days(ownerId: number): Promise<DailySales[]> {
   const db = getDb();
   const now = new Date();
   const start = new Date(
@@ -244,7 +233,7 @@ export function getSalesLast7Days(ownerId: number): DailySales[] {
       6 * 24 * 60 * 60 * 1000
   );
 
-  const rows = db
+  const rows = await db
     .prepare(
       `SELECT substr(created_at, 1, 10) AS day, SUM(total_cents) AS total
        FROM orders

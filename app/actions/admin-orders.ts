@@ -22,7 +22,7 @@ export async function updateOrderAction(formData: FormData): Promise<void> {
     redirect("/admin/orders?error=That+order+could+not+be+found.");
   }
 
-  const order = getOrderById(id, owner.id);
+  const order = await getOrderById(id, owner.id);
   if (!order) {
     redirect("/admin/orders?error=That+order+could+not+be+found.");
   }
@@ -47,89 +47,84 @@ export async function updateOrderAction(formData: FormData): Promise<void> {
     );
   }
 
-  const db = getDb();
   const now = new Date().toISOString();
-  const items = getOrderItems(id);
-  const restocking = status === "cancelled" && order.status !== "cancelled";
 
   try {
-    db.exec("BEGIN IMMEDIATE");
-
-    const confirming = status === "confirmed" && order.status === "pending";
-
-    if (restocking) {
-      const restock = db.prepare(
-        "UPDATE products SET stock = stock + ?, updated_at = ? WHERE id = ? AND owner_id = ?"
-      );
-      for (const item of items) {
-        if (item.product_id) {
-          restock.run(item.quantity, now, item.product_id, owner.id);
-        }
-      }
-    }
-
-    if (confirming) {
-      const decrement = db.prepare(
-        "UPDATE products SET stock = stock - ?, updated_at = ? WHERE id = ? AND owner_id = ?"
-      );
-      for (const item of items) {
-        if (item.product_id) {
-          decrement.run(item.quantity, now, item.product_id, owner.id);
-        }
+    await getDb().transaction(async (tx) => {
+      const currentOrder = await tx.prepare(
+        "SELECT * FROM orders WHERE id = ? AND owner_id = ? FOR UPDATE"
+      ).get(id, owner.id) as typeof order;
+      if (!currentOrder) throw new Error("Order was removed before the update.");
+      if (currentOrder.status === "cancelled" && status !== "cancelled") {
+        throw new Error("Cancelled orders cannot be reopened.");
       }
 
-      const existingInvoice = db
-        .prepare("SELECT id FROM invoices WHERE order_id = ? AND owner_id = ?")
-        .get(id, owner.id);
-      if (!existingInvoice) {
-        const invoiceNumber = `INV-${order.order_number}`;
-        db.prepare(`INSERT INTO invoices
+      const items = await tx.prepare(
+        "SELECT * FROM order_items WHERE order_id = ? ORDER BY id ASC"
+      ).all(id);
+      const shouldRestock = status === "cancelled" && currentOrder.status !== "cancelled";
+      const confirming = status === "confirmed" && currentOrder.status === "pending";
+
+      if (shouldRestock) {
+        for (const item of items) {
+          if (item.product_id) {
+            await tx.prepare(
+              "UPDATE products SET stock = stock + ?, updated_at = ? WHERE id = ? AND owner_id = ?"
+            ).run(item.quantity, now, item.product_id, owner.id);
+          }
+        }
+      }
+
+      if (confirming) {
+        for (const item of items) {
+          if (item.product_id) {
+            await tx.prepare(
+              "UPDATE products SET stock = stock - ?, updated_at = ? WHERE id = ? AND owner_id = ?"
+            ).run(item.quantity, now, item.product_id, owner.id);
+          }
+        }
+
+        const existingInvoice = await tx
+          .prepare("SELECT id FROM invoices WHERE order_id = ? AND owner_id = ?")
+          .get(id, owner.id);
+        if (!existingInvoice) {
+          const invoiceNumber = `INV-${currentOrder.order_number}`;
+          await tx.prepare(`INSERT INTO invoices
           (owner_id, order_id, invoice_number, status, subtotal_cents, shipping_cents, total_cents, issued_at, created_at)
           VALUES (?, ?, ?, 'issued', ?, ?, ?, ?, ?)`).run(
-            owner.id,
-            id,
-            invoiceNumber,
-            order.subtotal_cents,
-            order.shipping_cents,
-            order.total_cents,
-            now,
-            now
+            owner.id, id, invoiceNumber, currentOrder.subtotal_cents,
+            currentOrder.shipping_cents, currentOrder.total_cents, now, now
           );
-      } else {
-        db.prepare("UPDATE invoices SET status = 'issued', issued_at = ? WHERE order_id = ? AND owner_id = ?")
-          .run(now, id, owner.id);
+        } else {
+          await tx.prepare("UPDATE invoices SET status = 'issued', issued_at = ? WHERE order_id = ? AND owner_id = ?")
+            .run(now, id, owner.id);
+        }
       }
-    }
 
-    db.prepare(
-      `UPDATE orders SET status = ?, admin_note = ?, restocked = ?, updated_at = ?
-       WHERE id = ? AND owner_id = ?`
-    ).run(
-      status,
-      adminNote,
-      restocking || order.restocked ? 1 : 0,
-      now,
-      id,
-      owner.id
-    );
-
-    if (status !== order.status) {
-      db.prepare(
-        "INSERT INTO order_events (order_id, message, created_at) VALUES (?, ?, ?)"
+      await tx.prepare(
+        `UPDATE orders SET status = ?, admin_note = ?, restocked = ?, updated_at = ?
+         WHERE id = ? AND owner_id = ?`
       ).run(
-        id,
-        restocking
-          ? "Order cancelled — stock restored"
-          : status === "confirmed" && order.status === "pending"
-            ? `Purchase confirmed — invoice ${order.order_number} issued`
-            : `Status changed from ${orderStatusLabel(order.status)} to ${orderStatusLabel(status)}`,
-        now
+        status, adminNote, shouldRestock || currentOrder.restocked ? 1 : 0,
+        now, id, owner.id
       );
-    }
 
-    db.exec("COMMIT");
+      if (status !== currentOrder.status) {
+        await tx.prepare(
+          "INSERT INTO order_events (order_id, message, created_at) VALUES (?, ?, ?)"
+        ).run(
+          id,
+          shouldRestock
+            ? "Order cancelled — stock restored"
+            : confirming
+              ? `Purchase confirmed — invoice ${currentOrder.order_number} issued`
+              : `Status changed from ${orderStatusLabel(currentOrder.status)} to ${orderStatusLabel(status)}`,
+          now
+        );
+      }
+
+    });
   } catch (error) {
-    db.exec("ROLLBACK");
     console.error("Failed to update order:", error);
     redirect(`/admin/orders/${id}?error=The+order+could+not+be+updated.`);
   }

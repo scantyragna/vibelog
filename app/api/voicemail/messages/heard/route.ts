@@ -1,7 +1,8 @@
 export const runtime = "nodejs";
 
 import { getCurrentUser } from "@/lib/auth";
-import { getSupabaseAdmin, getVoicemailThread } from "@/lib/voicemail";
+import { getVoicemailThread } from "@/lib/voicemail";
+import { getSupabaseAdmin } from "@/lib/supabase-admin";
 
 export async function POST(request: Request): Promise<Response> {
   try {

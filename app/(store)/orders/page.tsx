@@ -28,7 +28,7 @@ export default async function OrdersPage({ searchParams }: OrdersPageProps) {
     if (!number || !email) {
       lookupError = "Enter both your order number and the email used at checkout.";
     } else {
-      order = getOrderByLookup(number, email) ?? null;
+      order = (await getOrderByLookup(number, email)) ?? null;
       if (!order) {
         lookupError =
           "We couldn't find an order with those details. Check the order number and try the email used at checkout.";
@@ -36,8 +36,8 @@ export default async function OrdersPage({ searchParams }: OrdersPageProps) {
     }
   }
 
-  const settings = getSettings();
-  const items = order ? getOrderItems(order.id) : [];
+  const settings = await getSettings();
+  const items = order ? await getOrderItems(order.id) : [];
   const itemCount = items.reduce((total, item) => total + item.quantity, 0);
 
   return (

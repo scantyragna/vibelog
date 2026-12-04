@@ -37,13 +37,13 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
   const categorySlug = firstParam(params.category).trim();
 
   const db = getDb();
-  const settings = getSettings();
+  const settings = await getSettings();
   const categories = toPlainRows(
-    db.prepare("SELECT * FROM categories ORDER BY sort_order ASC, name ASC")
+    await db.prepare("SELECT * FROM categories ORDER BY sort_order ASC, name ASC")
       .all() as unknown as Category[]
   );
   const products = toPlainRows(
-    db.prepare(
+    await db.prepare(
       `SELECT id, name, category_id, slug
        FROM products
        WHERE published = 1
@@ -65,7 +65,7 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
 
   const sentInquiry =
     sentReference && sentReference !== "received"
-      ? getInquiryByReference(sentReference)
+      ? await getInquiryByReference(sentReference)
       : undefined;
 
   const whatsapp = whatsappUrl(settings.whatsapp);

@@ -18,7 +18,7 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
   const params = await searchParams;
   const flash = firstParam(params.flash);
   const user = await requireAdmin();
-  const settings = getSettings(user.id);
+  const settings = await getSettings(user.id);
 
   return (
     <>

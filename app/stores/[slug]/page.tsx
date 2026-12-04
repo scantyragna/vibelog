@@ -12,7 +12,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const store = getDb().prepare("SELECT name, tagline FROM stores WHERE slug = ?").get(slug) as
+  const store = await getDb().prepare("SELECT name, tagline FROM stores WHERE slug = ?").get(slug) as
     | { name: string; tagline: string }
     | undefined;
   return {
@@ -26,7 +26,7 @@ export default async function TenantStorePage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const store = getDb().prepare("SELECT * FROM stores WHERE slug = ? AND onboarding_complete = 1").get(slug) as
+  const store = await getDb().prepare("SELECT * FROM stores WHERE slug = ? AND onboarding_complete = 1").get(slug) as
     | Record<string, unknown>
     | undefined;
   if (!store) notFound();
@@ -39,7 +39,7 @@ export default async function TenantStorePage({
   );
 
   const ownerId = Number(store.owner_id);
-  const products = getDb().prepare(
+  const products = await getDb().prepare(
     `SELECT p.*, c.name AS category_name
      FROM products p LEFT JOIN categories c ON c.id = p.category_id
      WHERE p.published = 1 AND p.owner_id = ? ORDER BY p.featured DESC, p.created_at DESC, p.id DESC`

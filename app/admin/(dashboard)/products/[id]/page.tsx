@@ -27,7 +27,7 @@ export default async function EditProductPage({ params }: EditProductPageProps) 
   const user = await requireAdmin();
   const db = getDb();
   const product = toPlainRow(
-    db.prepare("SELECT * FROM products WHERE id = ? AND owner_id = ?").get(productId, user.id) as
+    await db.prepare("SELECT * FROM products WHERE id = ? AND owner_id = ?").get(productId, user.id) as
       | Product
       | undefined
   );
@@ -35,10 +35,10 @@ export default async function EditProductPage({ params }: EditProductPageProps) 
   if (!product) notFound();
 
   const categories = toPlainRows(
-    db.prepare("SELECT * FROM categories WHERE owner_id = ? ORDER BY sort_order ASC, name ASC")
+    await db.prepare("SELECT * FROM categories WHERE owner_id = ? ORDER BY sort_order ASC, name ASC")
       .all(user.id) as unknown as Category[]
   );
-  const settings = getSettings(user.id);
+  const settings = await getSettings(user.id);
 
   return (
     <>

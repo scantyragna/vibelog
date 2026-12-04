@@ -2,11 +2,11 @@ export const runtime = "nodejs";
 
 import { getCurrentUser } from "@/lib/auth";
 import {
-  getSupabaseAdmin,
   getVoicemailThread,
   voicemailFileName,
   voicemailFileExtension,
 } from "@/lib/voicemail";
+import { getSupabaseAdmin } from "@/lib/supabase-admin";
 
 export async function POST(request: Request): Promise<Response> {
   let threadId = "";

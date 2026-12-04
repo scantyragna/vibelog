@@ -100,7 +100,7 @@ export async function removeCartItems(productIds: number[]): Promise<void> {
 
 export async function getCart(): Promise<Cart> {
   const cart = await readCartCookie();
-  const settings = getSettings();
+  const settings = await getSettings();
   const db = getDb();
 
   const statement = db.prepare(
@@ -114,7 +114,7 @@ export async function getCart(): Promise<Cart> {
 
   for (const [id, quantity] of Object.entries(cart)) {
     const product = toPlainRow(
-      statement.get(Number(id)) as ProductWithCategory | undefined
+      await statement.get(Number(id)) as ProductWithCategory | undefined
     );
 
     if (!product) continue;

@@ -13,11 +13,11 @@ export const metadata: Metadata = {
 export default async function NewProductPage() {
   const user = await requireAdmin();
   const categories = toPlainRows(
-    getDb()
+    await getDb()
       .prepare("SELECT * FROM categories WHERE owner_id = ? ORDER BY sort_order ASC, name ASC")
       .all(user.id) as unknown as Category[]
   );
-  const settings = getSettings(user.id);
+  const settings = await getSettings(user.id);
 
   return (
     <>

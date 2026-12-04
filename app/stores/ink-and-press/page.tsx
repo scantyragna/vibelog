@@ -57,10 +57,10 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   const error = firstParam(params.error);
 
   const db = getDb();
-  const settings = getSettings();
+  const settings = await getSettings();
 
   const categories = toPlainRows(
-    db.prepare(
+    await db.prepare(
       `SELECT c.*, COUNT(p.id) AS product_count
        FROM categories c
        LEFT JOIN products p ON p.category_id = c.id AND p.published = 1
@@ -79,7 +79,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   }
 
   const products = toPlainRows(
-    db.prepare(
+    await db.prepare(
       `SELECT p.*, c.name AS category_name, c.slug AS category_slug
        FROM products p
        LEFT JOIN categories c ON c.id = p.category_id
@@ -88,7 +88,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
     ).all(...queryParams) as unknown as ProductWithCategory[]
   );
 
-  const publishedCount = db
+  const publishedCount = await db
     .prepare("SELECT COUNT(*) AS count FROM products WHERE published = 1")
     .get() as { count: number };
 

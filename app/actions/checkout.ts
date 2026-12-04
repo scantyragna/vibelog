@@ -96,7 +96,7 @@ export async function placeOrderAction(
 
   const db = getDb();
   const store = storeSlug
-    ? db.prepare(
+    ? await db.prepare(
         "SELECT owner_id FROM stores WHERE slug = ? AND onboarding_complete = 1"
       ).get(storeSlug) as { owner_id: number } | undefined
     : undefined;
@@ -116,88 +116,87 @@ export async function placeOrderAction(
     };
   }
   const now = new Date().toISOString();
-  const orderNumber = generateOrderNumber();
+  const orderNumber = await generateOrderNumber();
   const accessToken = randomBytes(24).toString("hex");
-  const productStatement = db.prepare(
-    "SELECT id, name, image, price_cents, stock, published, owner_id FROM products WHERE id = ?"
-  );
+  const expectedOwnerId = requestedOwnerId ?? Number(checkoutLines[0].product.owner_id);
+  if (!Number.isInteger(expectedOwnerId) || expectedOwnerId <= 0) {
+    return { error: "This order could not be assigned to a store.", values };
+  }
+  const settings = await getSettings(expectedOwnerId);
 
   try {
-    db.exec("BEGIN IMMEDIATE");
+    await db.transaction(async (tx) => {
+      let orderOwnerId: number | null = null;
+      const orderLines: {
+        productId: number;
+        name: string;
+        image: string;
+        unitPriceCents: number;
+        quantity: number;
+      }[] = [];
 
-    let orderOwnerId: number | null = null;
-    const orderLines: {
-      productId: number;
-      name: string;
-      image: string;
-      unitPriceCents: number;
-      quantity: number;
-    }[] = [];
+      for (const line of checkoutLines) {
+        const current = await tx.prepare(
+          "SELECT id, name, image, price_cents, stock, published, owner_id FROM products WHERE id = ? FOR UPDATE"
+        ).get(line.product.id) as CurrentProduct | undefined;
 
-    for (const line of checkoutLines) {
-      const current = productStatement.get(line.product.id) as
-        | CurrentProduct
-        | undefined;
+        if (!current || !current.published) {
+          throw new CheckoutError(
+            `${line.product.name} is no longer available. Please remove it from your bag.`
+          );
+        }
 
-      if (!current || !current.published) {
-        throw new CheckoutError(
-          `${line.product.name} is no longer available. Please remove it from your bag.`
-        );
+        if (!current.owner_id) {
+          throw new CheckoutError(`${current.name} is not assigned to a store.`);
+        }
+        if (requestedOwnerId !== null && current.owner_id !== requestedOwnerId) {
+          throw new CheckoutError("Your bag contains an item from a different store.");
+        }
+        if (orderOwnerId !== null && orderOwnerId !== current.owner_id) {
+          throw new CheckoutError("Your bag contains items from different stores. Please checkout one store at a time.");
+        }
+        orderOwnerId = current.owner_id;
+
+        if (current.stock < line.quantity) {
+          throw new CheckoutError(
+            current.stock === 0
+              ? `${current.name} just sold out. Please remove it from your bag.`
+              : `Only ${current.stock} of ${current.name} remain. Please update your quantity.`
+          );
+        }
+
+        orderLines.push({
+          productId: current.id,
+          name: current.name,
+          image: current.image,
+          unitPriceCents: current.price_cents,
+          quantity: line.quantity,
+        });
       }
 
-      if (!current.owner_id) {
-        throw new CheckoutError(`${current.name} is not assigned to a store.`);
-      }
-      if (requestedOwnerId !== null && current.owner_id !== requestedOwnerId) {
-        throw new CheckoutError("Your bag contains an item from a different store.");
-      }
-      if (orderOwnerId !== null && orderOwnerId !== current.owner_id) {
-        throw new CheckoutError("Your bag contains items from different stores. Please checkout one store at a time.");
-      }
-      orderOwnerId = current.owner_id;
-
-      if (current.stock < line.quantity) {
-        throw new CheckoutError(
-          current.stock === 0
-            ? `${current.name} just sold out. Please remove it from your bag.`
-            : `Only ${current.stock} of ${current.name} remain. Please update your quantity.`
-        );
+      if (orderOwnerId !== expectedOwnerId) {
+        throw new CheckoutError("Your bag contains items from a different store.");
       }
 
-      orderLines.push({
-        productId: current.id,
-        name: current.name,
-        image: current.image,
-        unitPriceCents: current.price_cents,
-        quantity: line.quantity,
-      });
-    }
+      const subtotalCents = orderLines.reduce(
+        (total, line) => total + line.unitPriceCents * line.quantity,
+        0
+      );
+      const threshold = Number(settings.free_shipping_threshold_cents);
+      const freeShipping = threshold > 0 && subtotalCents >= threshold;
+      const shippingCents = freeShipping
+        ? 0
+        : Math.max(0, Number(settings.shipping_fee_cents));
+      const totalCents = subtotalCents + shippingCents;
 
-    if (!orderOwnerId) {
-      throw new CheckoutError("This order could not be assigned to a store.");
-    }
-    const settings = getSettings(orderOwnerId);
-
-    const subtotalCents = orderLines.reduce(
-      (total, line) => total + line.unitPriceCents * line.quantity,
-      0
-    );
-    const threshold = Number(settings.free_shipping_threshold_cents);
-    const freeShipping = threshold > 0 && subtotalCents >= threshold;
-    const shippingCents = freeShipping
-      ? 0
-      : Math.max(0, Number(settings.shipping_fee_cents));
-    const totalCents = subtotalCents + shippingCents;
-
-    const orderResult = db
-      .prepare(
+      const order = await tx.prepare(
         `INSERT INTO orders (
           owner_id, order_number, access_token, customer_name, email, phone, address,
           city, region, postal_code, country, notes, subtotal_cents,
           shipping_cents, total_cents, status, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)`
-      )
-      .run(
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)
+        RETURNING id`
+      ).get(
         orderOwnerId,
         orderNumber,
         accessToken,
@@ -215,35 +214,30 @@ export async function placeOrderAction(
         totalCents,
         now,
         now
-      );
+      ) as { id: number } | undefined;
+      if (!order) throw new Error("Order insert did not return an ID.");
+      const orderId = Number(order.id);
 
-    const orderId = Number(orderResult.lastInsertRowid);
+      for (const line of orderLines) {
+        await tx.prepare(`INSERT INTO order_items (
+          order_id, product_id, product_name, product_image,
+          unit_price_cents, quantity
+        ) VALUES (?, ?, ?, ?, ?, ?)`).run(
+          orderId,
+          line.productId,
+          line.name,
+          line.image,
+          line.unitPriceCents,
+          line.quantity
+        );
+      }
 
-    const insertItem = db.prepare(
-      `INSERT INTO order_items (
-        order_id, product_id, product_name, product_image,
-        unit_price_cents, quantity
-      ) VALUES (?, ?, ?, ?, ?, ?)`
-    );
-    for (const line of orderLines) {
-      insertItem.run(
-        orderId,
-        line.productId,
-        line.name,
-        line.image,
-        line.unitPriceCents,
-        line.quantity
-      );
-    }
-
-    db.prepare(
-      "INSERT INTO order_events (order_id, message, created_at) VALUES (?, ?, ?)"
-    ).run(orderId, "Order placed", now);
-
-    db.exec("COMMIT");
+      await tx.prepare(
+        "INSERT INTO order_events (order_id, message, created_at) VALUES (?, ?, ?)"
+      ).run(orderId, "Order placed", now);
+      return orderNumber;
+    });
   } catch (error) {
-    db.exec("ROLLBACK");
-
     if (error instanceof CheckoutError) {
       return { error: error.message, values };
     }

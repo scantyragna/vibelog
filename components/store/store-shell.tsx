@@ -11,7 +11,7 @@ export async function StoreShell({
 }: {
   children: React.ReactNode;
 }) {
-  const settings = getSettings();
+  const settings = await getSettings();
   const themeStyle = getStoreThemeStyle(
     settings.theme_primary,
     settings.theme_accent,
@@ -19,9 +19,9 @@ export async function StoreShell({
   );
   const cart = await getCart();
   const categories = toPlainRows(
-    getDb()
+    await getDb()
       .prepare("SELECT * FROM categories ORDER BY sort_order ASC, name ASC")
-      .all() as unknown as Category[]
+      .all<Category>()
   );
 
   return (

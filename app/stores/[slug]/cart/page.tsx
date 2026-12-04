@@ -9,14 +9,14 @@ import { getStorefrontLayout } from "@/lib/storefront-design";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const store = getDb().prepare("SELECT name FROM stores WHERE slug = ?").get(slug) as { name: string } | undefined;
+  const store = await getDb().prepare("SELECT name FROM stores WHERE slug = ?").get(slug) as { name: string } | undefined;
   return { title: { absolute: store ? `${store.name} - Bag` : "Bag not found" } };
 }
 
 export default async function TenantCartPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const db = getDb();
-  const store = db.prepare("SELECT * FROM stores WHERE slug = ? AND onboarding_complete = 1").get(slug) as
+  const store = await db.prepare("SELECT * FROM stores WHERE slug = ? AND onboarding_complete = 1").get(slug) as
     | Record<string, unknown>
     | undefined;
   if (!store) notFound();

@@ -10,7 +10,7 @@ export async function GET(request: NextRequest) {
 
   const db = getDb();
   const signedState = signOAuthState(state);
-  if (!code || !db.prepare("SELECT 1 FROM social_connections WHERE oauth_state = ? AND status = 'pending'").get(signedState)) {
+  if (!code || !(await db.prepare("SELECT 1 FROM social_connections WHERE oauth_state = ? AND status = 'pending'").get(signedState))) {
     return NextResponse.redirect(new URL("/admin/ad-studio?oauth_error=Invalid+or+expired+OAuth+state", request.url));
   }
 
@@ -46,7 +46,7 @@ export async function GET(request: NextRequest) {
   const expiresAt = tokenPayload.expires_in
     ? new Date(Date.now() + tokenPayload.expires_in * 1000).toISOString()
     : "";
-  db.prepare(`UPDATE social_connections SET status = 'connected', account_id = ?,
+  await db.prepare(`UPDATE social_connections SET status = 'connected', account_id = ?,
     access_token_encrypted = ?, refresh_token_encrypted = ?, expires_at = ?, oauth_state = '', connected_at = ?
     WHERE oauth_state = ?`).run(
       tokenPayload.open_id || "",

@@ -1,5 +1,5 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { randomUUID } from "node:crypto";
+import { getSupabaseAdmin } from "@/lib/supabase-admin";
 
 export type VoicemailThread = {
   id: string;
@@ -23,17 +23,6 @@ export type VoicemailMessage = {
   heard_at: string | null;
   created_at: string;
 };
-
-export function getSupabaseAdmin(): SupabaseClient {
-  const url = process.env.SUPABASE_URL?.trim();
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
-  if (!url || !serviceRoleKey) {
-    throw new Error("Supabase voicemail is not configured.");
-  }
-  return createClient(url, serviceRoleKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-}
 
 export async function ensureVoicemailThread(input: {
   kind: "order" | "inquiry";

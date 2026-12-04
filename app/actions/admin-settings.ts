@@ -147,12 +147,12 @@ export async function saveSettingsAction(
   }
 
   const db = getDb();
-  const tenantExisting = db
+  const tenantExisting = await db
     .prepare("SELECT logo_image FROM stores WHERE owner_id = ?")
     .get(owner.id) as { logo_image: string } | undefined;
   const legacyExisting = tenantExisting
     ? undefined
-    : db.prepare("SELECT logo_image FROM settings WHERE id = 1").get() as
+    : await db.prepare("SELECT logo_image FROM settings WHERE id = 1").get() as
         | { logo_image: string }
         | undefined;
   const existingLogo = tenantExisting?.logo_image ?? legacyExisting?.logo_image;
@@ -165,7 +165,7 @@ export async function saveSettingsAction(
 
   try {
     if (tenantExisting) {
-      db.prepare(
+      await db.prepare(
         `UPDATE stores SET
           name = ?, brand_tag = ?, logo_image = ?, theme_primary = ?,
           theme_accent = ?, business_type = ?, tagline = ?, email = ?,
@@ -202,7 +202,7 @@ export async function saveSettingsAction(
         owner.id
       );
     } else {
-      db.prepare(
+      await db.prepare(
         `UPDATE settings SET
           store_name = ?, brand_tag = ?, logo_image = ?, theme_primary = ?,
           theme_accent = ?, business_type = ?, tagline = ?, contact_email = ?,

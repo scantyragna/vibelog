@@ -183,7 +183,7 @@ export async function generateStorefrontOptions(
       return { ok: false, error: "Add what you sell and who you serve before building a draft." };
     }
 
-    const store = getDb()
+    const store = await getDb()
       .prepare("SELECT name FROM stores WHERE owner_id = ?")
       .get(user.id) as { name: string } | undefined;
     if (!store) return { ok: false, error: "Your store setup could not be found. Sign in again and retry." };
@@ -246,7 +246,7 @@ export async function completeStoreOnboarding(input: {
   try {
     const answers = validateBriefInput(input);
     const draft = parseStorefrontDraft(JSON.stringify(input.draft));
-    const store = getDb()
+    const store = await getDb()
       .prepare("SELECT slug, name FROM stores WHERE owner_id = ?")
       .get(user.id) as { slug: string; name: string } | undefined;
     if (!store || store.slug !== input.slug || store.name !== input.businessName) {
@@ -271,32 +271,32 @@ export async function completeStoreOnboarding(input: {
       galleryPaths.push(upload.path);
     }
 
-    const db = getDb();
-    db.prepare(`UPDATE stores SET
-      business_type = ?, tagline = ?, hero_title = ?, hero_text = ?, about_text = ?,
-      announcement = ?, phone = ?, email = ?, address = ?, logo_image = ?, gallery_images = ?,
-      theme_primary = ?, theme_accent = ?, section_order = ?, storefront_layout = ?,
-      onboarding_complete = 1, updated_at = ? WHERE owner_id = ?`).run(
-      answers.businessType,
-      answers.differentiator,
-      draft.hero_title,
-      draft.hero_text,
-      draft.about_text,
-      draft.announcement,
-      input.phone.trim().slice(0, 40),
-      input.email.trim().slice(0, 254),
-      answers.address,
-      logoPath,
-      JSON.stringify(galleryPaths),
-      draft.theme_primary,
-      draft.theme_accent,
-      JSON.stringify(draft.section_order),
-      draft.storefront_layout,
-      new Date().toISOString(),
-      user.id
-    );
-
-    db.prepare("UPDATE admin_users SET onboarding_complete = 1 WHERE id = ?").run(user.id);
+    await getDb().transaction(async (tx) => {
+      await tx.prepare(`UPDATE stores SET
+        business_type = ?, tagline = ?, hero_title = ?, hero_text = ?, about_text = ?,
+        announcement = ?, phone = ?, email = ?, address = ?, logo_image = ?, gallery_images = ?,
+        theme_primary = ?, theme_accent = ?, section_order = ?, storefront_layout = ?,
+        onboarding_complete = 1, updated_at = ? WHERE owner_id = ?`).run(
+        answers.businessType,
+        answers.differentiator,
+        draft.hero_title,
+        draft.hero_text,
+        draft.about_text,
+        draft.announcement,
+        input.phone.trim().slice(0, 40),
+        input.email.trim().slice(0, 254),
+        answers.address,
+        logoPath,
+        JSON.stringify(galleryPaths),
+        draft.theme_primary,
+        draft.theme_accent,
+        JSON.stringify(draft.section_order),
+        draft.storefront_layout,
+        new Date().toISOString(),
+        user.id
+      );
+      await tx.prepare("UPDATE admin_users SET onboarding_complete = 1 WHERE id = ?").run(user.id);
+    });
 
     revalidatePath("/admin", "layout");
     revalidatePath(`/stores/${store.slug}`, "layout");

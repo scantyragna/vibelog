@@ -27,7 +27,7 @@ export default async function CartPage({ searchParams }: CartPageProps) {
   const added = firstParam(params.added);
   const error = firstParam(params.error);
   const cart = await getCart();
-  const settings = getSettings();
+  const settings = await getSettings();
   const threshold = Number(settings.free_shipping_threshold_cents);
   const progress =
     threshold > 0

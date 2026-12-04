@@ -1,10 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, unlink, writeFile } from "node:fs/promises";
-import path from "node:path";
+import { getSupabaseAdmin } from "@/lib/supabase-admin";
 
-const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
-
-const ALLOWED_TYPES: Record<string, string> = {
+const IMAGE_TYPES: Record<string, string> = {
   "image/jpeg": "jpg",
   "image/png": "png",
   "image/webp": "webp",
@@ -12,27 +9,51 @@ const ALLOWED_TYPES: Record<string, string> = {
   "image/avif": "avif",
 };
 
-export function getUploadsDirectory(): string {
-  const configured = process.env.UPLOADS_DIR;
-  return configured
-    ? path.resolve(configured)
-    : path.join(process.cwd(), "public", "uploads");
-}
+const MEDIA_TYPES: Record<string, string> = {
+  ...IMAGE_TYPES,
+  "video/mp4": "mp4",
+  "video/webm": "webm",
+  "video/quicktime": "mov",
+};
+
+const STORE_MEDIA_BUCKET = "store-media";
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_MEDIA_BYTES = 50 * 1024 * 1024;
 
 export type UploadResult =
   | { ok: true; path: string }
   | { ok: false; error: string };
+
+async function uploadToStoreMedia(
+  file: File,
+  extension: string
+): Promise<UploadResult> {
+  const fileName = `${randomUUID()}.${extension}`;
+  const { error } = await getSupabaseAdmin()
+    .storage.from(STORE_MEDIA_BUCKET)
+    .upload(fileName, Buffer.from(await file.arrayBuffer()), {
+      contentType: file.type,
+      cacheControl: "31536000",
+      upsert: false,
+    });
+
+  if (error) {
+    return { ok: false, error: "The upload could not be stored. Please try again." };
+  }
+
+  return { ok: true, path: `/uploads/${fileName}` };
+}
 
 export async function saveImageUpload(file: File): Promise<UploadResult> {
   if (file.size === 0) {
     return { ok: false, error: "The selected file is empty." };
   }
 
-  if (file.size > MAX_UPLOAD_BYTES) {
+  if (file.size > MAX_IMAGE_BYTES) {
     return { ok: false, error: "Images must be 5 MB or smaller." };
   }
 
-  const extension = ALLOWED_TYPES[file.type];
+  const extension = IMAGE_TYPES[file.type];
   if (!extension) {
     return {
       ok: false,
@@ -40,28 +61,39 @@ export async function saveImageUpload(file: File): Promise<UploadResult> {
     };
   }
 
-  const directory = getUploadsDirectory();
-  await mkdir(directory, { recursive: true });
+  return uploadToStoreMedia(file, extension);
+}
 
-  const fileName = `${randomUUID()}.${extension}`;
-  const filePath = path.join(directory, fileName);
+export async function saveAdMediaUpload(file: File): Promise<UploadResult> {
+  if (file.size === 0) {
+    return { ok: false, error: "The selected file is empty." };
+  }
 
-  const buffer = Buffer.from(await file.arrayBuffer());
-  await writeFile(filePath, buffer);
+  if (file.size > MAX_MEDIA_BYTES) {
+    return { ok: false, error: "Ad media must be 50 MB or smaller." };
+  }
 
-  return { ok: true, path: `/uploads/${fileName}` };
+  const extension = MEDIA_TYPES[file.type];
+  if (!extension) {
+    return { ok: false, error: "Use JPG, PNG, WebP, AVIF, MP4, WebM or MOV." };
+  }
+
+  return uploadToStoreMedia(file, extension);
 }
 
 export async function deleteUploadedImage(imagePath: string): Promise<void> {
   if (!imagePath.startsWith("/uploads/")) return;
 
   const fileName = imagePath.slice("/uploads/".length);
-  if (!fileName || fileName.includes("..") || fileName.includes("/")) return;
+  if (!/^[\da-f-]{36}\.(avif|gif|jpe?g|png|webp|mov|mp4|webm)$/i.test(fileName)) {
+    return;
+  }
 
-  try {
-    await unlink(path.join(getUploadsDirectory(), fileName));
-  } catch {
-    // The file may already have been removed; nothing to do.
+  const { error } = await getSupabaseAdmin()
+    .storage.from(STORE_MEDIA_BUCKET)
+    .remove([fileName]);
+  if (error) {
+    throw new Error(`Could not delete uploaded media: ${error.message}`);
   }
 }
 

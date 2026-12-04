@@ -8,7 +8,7 @@ import { getStorefrontLayout } from "@/lib/storefront-design";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const store = getDb().prepare("SELECT name FROM stores WHERE slug = ? AND onboarding_complete = 1").get(slug) as
+  const store = await getDb().prepare("SELECT name FROM stores WHERE slug = ? AND onboarding_complete = 1").get(slug) as
     | { name: string }
     | undefined;
   return { title: { absolute: store ? `${store.name} - Shop` : "Shop not found" } };
@@ -25,21 +25,21 @@ export default async function TenantShopPage({
   const queryParams = await searchParams;
   const search = Array.isArray(queryParams.q) ? queryParams.q[0] : queryParams.q;
   const db = getDb();
-  const store = db.prepare("SELECT * FROM stores WHERE slug = ? AND onboarding_complete = 1").get(slug) as
+  const store = await db.prepare("SELECT * FROM stores WHERE slug = ? AND onboarding_complete = 1").get(slug) as
     | Record<string, unknown>
     | undefined;
   if (!store) notFound();
 
   const ownerId = Number(store.owner_id);
-  const categories = db.prepare("SELECT id, name, slug FROM categories WHERE owner_id = ? OR owner_id IS NULL ORDER BY sort_order ASC, name ASC").all(ownerId) as Array<Record<string, unknown>>;
+  const categories = await db.prepare("SELECT id, name, slug FROM categories WHERE owner_id = ? OR owner_id IS NULL ORDER BY sort_order ASC, name ASC").all(ownerId) as Array<Record<string, unknown>>;
   const searchTerm = String(search || "").trim();
   const products = searchTerm
-    ? db.prepare(`SELECT p.*, c.name AS category_name
+    ? await db.prepare(`SELECT p.*, c.name AS category_name
         FROM products p LEFT JOIN categories c ON c.id = p.category_id
         WHERE p.owner_id = ? AND p.published = 1
           AND (p.name LIKE ? OR p.description LIKE ? OR c.name LIKE ?)
         ORDER BY p.featured DESC, p.created_at DESC, p.id DESC`).all(ownerId, `%${searchTerm}%`, `%${searchTerm}%`, `%${searchTerm}%`) as Array<Record<string, unknown>>
-    : db.prepare(`SELECT p.*, c.name AS category_name
+    : await db.prepare(`SELECT p.*, c.name AS category_name
         FROM products p LEFT JOIN categories c ON c.id = p.category_id
         WHERE p.owner_id = ? AND p.published = 1
         ORDER BY p.featured DESC, p.created_at DESC, p.id DESC`).all(ownerId) as Array<Record<string, unknown>>;

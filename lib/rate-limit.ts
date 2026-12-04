@@ -31,44 +31,37 @@ export async function consumeAuthRateLimit(
   const now = Date.now();
   const db = getDb();
 
-  db.exec("BEGIN IMMEDIATE");
-  try {
-    const existing = db.prepare(
-      "SELECT attempts, window_started_at FROM auth_rate_limits WHERE bucket = ? AND subject_hash = ?"
-    ).get(bucket, subjectHash) as
-      | { attempts: number; window_started_at: number }
-      | undefined;
+  const existing = await db.prepare(
+    `INSERT INTO auth_rate_limits (bucket, subject_hash, attempts, window_started_at)
+     VALUES (?, ?, 1, ?)
+     ON CONFLICT(bucket, subject_hash) DO UPDATE SET
+       attempts = CASE
+         WHEN auth_rate_limits.window_started_at <= ? THEN 1
+         ELSE auth_rate_limits.attempts + 1
+       END,
+       window_started_at = CASE
+         WHEN auth_rate_limits.window_started_at <= ? THEN EXCLUDED.window_started_at
+         ELSE auth_rate_limits.window_started_at
+       END
+     RETURNING attempts, window_started_at`
+  ).get(bucket, subjectHash, now, now - windowMs, now - windowMs) as
+    | { attempts: number | string; window_started_at: number | string }
+    | undefined;
+  if (!existing) throw new Error("Rate-limit update did not return its state.");
 
-    if (existing && now - existing.window_started_at < windowMs) {
-      if (existing.attempts >= maximum) {
-        db.exec("COMMIT");
-        return {
-          allowed: false,
-          retryAfterSeconds: Math.max(
-            1,
-            Math.ceil((windowMs - (now - existing.window_started_at)) / 1000)
-          ),
-        };
+  await db.prepare(
+    "DELETE FROM auth_rate_limits WHERE bucket = ? AND window_started_at < ?"
+  ).run(bucket, now - windowMs * 2);
+
+  const attempts = Number(existing.attempts);
+  const windowStartedAt = Number(existing.window_started_at);
+  return attempts > maximum
+    ? {
+        allowed: false,
+        retryAfterSeconds: Math.max(
+          1,
+          Math.ceil((windowMs - (now - windowStartedAt)) / 1000)
+        ),
       }
-
-      db.prepare(
-        "UPDATE auth_rate_limits SET attempts = attempts + 1 WHERE bucket = ? AND subject_hash = ?"
-      ).run(bucket, subjectHash);
-    } else {
-      db.prepare(
-        `INSERT INTO auth_rate_limits (bucket, subject_hash, attempts, window_started_at)
-         VALUES (?, ?, 1, ?)
-         ON CONFLICT(bucket, subject_hash) DO UPDATE SET attempts = 1, window_started_at = excluded.window_started_at`
-      ).run(bucket, subjectHash, now);
-    }
-
-    db.prepare(
-      "DELETE FROM auth_rate_limits WHERE bucket = ? AND window_started_at < ?"
-    ).run(bucket, now - windowMs * 2);
-    db.exec("COMMIT");
-    return { allowed: true, retryAfterSeconds: 0 };
-  } catch (error) {
-    db.exec("ROLLBACK");
-    throw error;
-  }
+    : { allowed: true, retryAfterSeconds: 0 };
 }

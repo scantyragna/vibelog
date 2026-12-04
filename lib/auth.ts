@@ -18,12 +18,12 @@ export async function getCurrentUser(): Promise<AdminUser | null> {
 
   const db = getDb();
   const user = toPlainRow(
-    db.prepare(
+    (await db.prepare(
       `SELECT u.id, u.email, u.name, u.created_at
        FROM sessions s
        JOIN admin_users u ON u.id = s.user_id
        WHERE s.token = ? AND s.expires_at > ?`
-    ).get(token, new Date().toISOString()) as AdminUser | undefined
+    ).get(token, new Date().toISOString())) as AdminUser | undefined
   );
 
   return user ?? null;
@@ -42,7 +42,7 @@ export async function createSession(userId: number): Promise<void> {
     Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000
   ).toISOString();
 
-  db.prepare(
+  await db.prepare(
     "INSERT INTO sessions (token, user_id, expires_at) VALUES (?, ?, ?)"
   ).run(token, userId, expiresAt);
 
@@ -61,7 +61,7 @@ export async function destroySession(): Promise<void> {
   const token = cookieStore.get(SESSION_COOKIE)?.value;
 
   if (token) {
-    getDb().prepare("DELETE FROM sessions WHERE token = ?").run(token);
+    await getDb().prepare("DELETE FROM sessions WHERE token = ?").run(token);
   }
 
   cookieStore.set(SESSION_COOKIE, "", {

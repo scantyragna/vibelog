@@ -33,7 +33,7 @@ export async function loginAction(
     };
   }
 
-  const user = getDb()
+  const user = await getDb()
     .prepare("SELECT id, email, password_hash FROM admin_users WHERE email = ?")
     .get(email) as LoginUser | undefined;
 
@@ -79,7 +79,7 @@ export async function signupAction(
   if (password.length < 12) return { error: "Use a password with at least 12 characters.", values: { name, email, phone } };
 
   const db = getDb();
-  if (db.prepare("SELECT 1 FROM admin_users WHERE email = ?").get(email)) {
+  if (await db.prepare("SELECT 1 FROM admin_users WHERE email = ?").get(email)) {
     return { error: "An account already exists with this email.", values: { name, email, phone } };
   }
 
@@ -88,28 +88,31 @@ export async function signupAction(
   let suffix = 2;
   while (
     RESERVED_STOREFRONT_SUBDOMAINS.has(slug) ||
-    db.prepare("SELECT 1 FROM stores WHERE slug = ?").get(slug)
+    await db.prepare("SELECT 1 FROM stores WHERE slug = ?").get(slug)
   ) {
     slug = `${baseSlug}-${suffix++}`;
   }
 
-  db.exec("BEGIN");
-  let userId = 0;
+  const passwordHash = hashPassword(password);
+  let userId: number;
   try {
-    const userResult = db.prepare(`INSERT INTO admin_users
+    userId = await db.transaction(async (tx) => {
+      const user = await tx.prepare(`INSERT INTO admin_users
       (email, phone, name, password_hash, store_slug, onboarding_complete)
-      VALUES (?, ?, ?, ?, ?, 0)`).run(email, phone, name, hashPassword(password), slug);
-    userId = Number(userResult.lastInsertRowid);
+      VALUES (?, ?, ?, ?, ?, 0)
+      RETURNING id`).get(email, phone, name, passwordHash, slug) as
+        | { id: number }
+        | undefined;
+      if (!user) throw new Error("Account insert did not return an ID.");
 
-    db.prepare(`INSERT INTO stores
+      await tx.prepare(`INSERT INTO stores
       (owner_id, slug, name, phone, email, theme_primary, theme_accent, onboarding_complete)
-      VALUES (?, ?, ?, ?, ?, '#315c48', '#ef7358', 0)`).run(userId, slug, name, phone, email);
-    db.exec("COMMIT");
+      VALUES (?, ?, ?, ?, ?, '#315c48', '#ef7358', 0)`).run(user.id, slug, name, phone, email);
+      return Number(user.id);
+    });
   } catch {
-    db.exec("ROLLBACK");
     return { error: "We could not create the account. Please try again.", values: { name, email, phone } };
   }
-
   await createSession(userId);
   redirect("/admin/onboarding");
 }

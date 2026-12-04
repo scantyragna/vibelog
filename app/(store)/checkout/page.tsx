@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 
 export default async function CheckoutPage() {
   const cart = await getCart();
-  const settings = getSettings();
+  const settings = await getSettings();
 
   if (cart.lines.length === 0) {
     redirect("/cart");

@@ -30,18 +30,20 @@ export const metadata: Metadata = {
 
 export default async function AdminDashboardPage() {
   const user = await requireAdmin();
-  const tenantStore = getDb().prepare("SELECT name, slug FROM stores WHERE owner_id = ?").get(user.id) as
+  const tenantStore = await getDb().prepare("SELECT name, slug FROM stores WHERE owner_id = ?").get(user.id) as
     | { name: string; slug: string }
     | undefined;
-  const settings = getSettings(user.id);
+  const settings = await getSettings(user.id);
   const storeName = tenantStore?.name || settings.store_name;
   const storeSlug = tenantStore?.slug;
   const storefrontUrl = storeSlug ? getStorefrontUrl(storeSlug) : "/admin/onboarding";
   const storeCurrency = settings.currency;
-  const stats = getDashboardStats(user.id);
-  const recentOrders = getRecentOrders(user.id, 6);
-  const lowStock = getLowStockProducts(user.id, 5);
-  const sales = getSalesLast7Days(user.id);
+  const [stats, recentOrders, lowStock, sales] = await Promise.all([
+    getDashboardStats(user.id),
+    getRecentOrders(user.id, 6),
+    getLowStockProducts(user.id, 5),
+    getSalesLast7Days(user.id),
+  ]);
   const maxSales = Math.max(1, ...sales.map((day) => day.totalCents));
   const hasSales = sales.some((day) => day.totalCents > 0);
 

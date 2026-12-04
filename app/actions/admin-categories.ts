@@ -7,7 +7,7 @@ import { getDb } from "@/lib/db";
 import type { ActionState, Category } from "@/lib/types";
 import { slugify } from "@/lib/utils";
 
-function uniqueCategorySlug(base: string, excludeId: number | null): string {
+async function uniqueCategorySlug(base: string, excludeId: number | null): Promise<string> {
   const db = getDb();
   const check = db.prepare(
     "SELECT 1 AS found FROM categories WHERE slug = ? AND id != ?"
@@ -15,7 +15,7 @@ function uniqueCategorySlug(base: string, excludeId: number | null): string {
   let candidate = base;
   let suffix = 2;
 
-  while (check.get(candidate, excludeId ?? -1)) {
+  while (await check.get(candidate, excludeId ?? -1)) {
     candidate = `${base}-${suffix}`;
     suffix += 1;
   }
@@ -38,7 +38,7 @@ export async function saveCategoryAction(
   }
 
   if (id) {
-    const existing = db
+    const existing = await db
       .prepare("SELECT id FROM categories WHERE id = ? AND owner_id = ?")
       .get(id, user.id);
     if (!existing) return { error: "That category could not be found." };
@@ -70,16 +70,16 @@ export async function saveCategoryAction(
     return { fieldErrors };
   }
 
-  const slug = uniqueCategorySlug(slugify(slugInput || name), id ?? null);
+  const slug = await uniqueCategorySlug(slugify(slugInput || name), id ?? null);
 
   try {
     if (id) {
-      db.prepare(
+      await db.prepare(
         `UPDATE categories SET name = ?, slug = ?, description = ?, sort_order = ?
          WHERE id = ? AND owner_id = ?`
       ).run(name, slug, description, sortOrder, id, user.id);
     } else {
-      db.prepare(
+      await db.prepare(
         `INSERT INTO categories (owner_id, name, slug, description, sort_order)
          VALUES (?, ?, ?, ?, ?)`
       ).run(user.id, name, slug, description, sortOrder);
@@ -106,7 +106,7 @@ export async function deleteCategoryAction(formData: FormData): Promise<void> {
   }
 
   const db = getDb();
-  const category = db
+  const category = await db
     .prepare("SELECT id, name FROM categories WHERE id = ? AND owner_id = ?")
     .get(id, user.id) as Pick<Category, "id" | "name"> | undefined;
 
@@ -114,7 +114,7 @@ export async function deleteCategoryAction(formData: FormData): Promise<void> {
     redirect("/admin/categories?error=That+category+could+not+be+found.");
   }
 
-  const products = db
+  const products = await db
     .prepare("SELECT COUNT(*) AS count FROM products WHERE category_id = ? AND owner_id = ?")
     .get(id, user.id) as { count: number };
 
@@ -126,7 +126,7 @@ export async function deleteCategoryAction(formData: FormData): Promise<void> {
     );
   }
 
-  db.prepare("DELETE FROM categories WHERE id = ? AND owner_id = ?").run(id, user.id);
+  await db.prepare("DELETE FROM categories WHERE id = ? AND owner_id = ?").run(id, user.id);
   revalidatePath("/", "layout");
   redirect(
     `/admin/categories?flash=${encodeURIComponent("Category deleted.")}`

@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Build your store" };
 
 export default async function OnboardingPage() {
   const user = await requireAdmin();
-  const row = getDb().prepare("SELECT * FROM stores WHERE owner_id = ?").get(user.id) as Record<string, unknown> | undefined;
+  const row = await getDb().prepare("SELECT * FROM stores WHERE owner_id = ?").get(user.id) as Record<string, unknown> | undefined;
   if (!row) redirect("/admin");
   if (row.onboarding_complete === 1) redirect("/admin");
 

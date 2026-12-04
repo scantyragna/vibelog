@@ -10,11 +10,11 @@ import { getStorefrontLayout } from "@/lib/storefront-design";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string; productSlug: string }> }): Promise<Metadata> {
   const { slug, productSlug } = await params;
-  const store = getDb().prepare("SELECT owner_id, name FROM stores WHERE slug = ?").get(slug) as
+  const store = await getDb().prepare("SELECT owner_id, name FROM stores WHERE slug = ?").get(slug) as
     | { owner_id: number; name: string }
     | undefined;
   const product = store
-    ? getDb().prepare("SELECT name, description FROM products WHERE owner_id = ? AND slug = ? AND published = 1").get(store.owner_id, productSlug) as
+    ? await getDb().prepare("SELECT name, description FROM products WHERE owner_id = ? AND slug = ? AND published = 1").get(store.owner_id, productSlug) as
       | { name: string; description: string }
       | undefined
     : undefined;
@@ -27,12 +27,12 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function TenantProductPage({ params }: { params: Promise<{ slug: string; productSlug: string }> }) {
   const { slug, productSlug } = await params;
   const db = getDb();
-  const store = db.prepare("SELECT * FROM stores WHERE slug = ? AND onboarding_complete = 1").get(slug) as
+  const store = await db.prepare("SELECT * FROM stores WHERE slug = ? AND onboarding_complete = 1").get(slug) as
     | Record<string, unknown>
     | undefined;
   if (!store) notFound();
 
-  const product = db.prepare("SELECT p.*, c.name AS category_name FROM products p LEFT JOIN categories c ON c.id = p.category_id WHERE p.owner_id = ? AND p.slug = ? AND p.published = 1")
+  const product = await db.prepare("SELECT p.*, c.name AS category_name FROM products p LEFT JOIN categories c ON c.id = p.category_id WHERE p.owner_id = ? AND p.slug = ? AND p.published = 1")
     .get(Number(store.owner_id), productSlug) as Record<string, unknown> | undefined;
   if (!product) notFound();
 
