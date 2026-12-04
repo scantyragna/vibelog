@@ -22,6 +22,8 @@ import {
 } from "@/lib/orders";
 import { getSettings } from "@/lib/settings";
 import { firstParam, formatDateTime, orderStatusLabel } from "@/lib/utils";
+import { ensureVoicemailThread, getVoicemailMessages } from "@/lib/voicemail";
+import { VoicemailThread, type VoicemailMessageView } from "@/components/store/voicemail-thread";
 
 type OrderDetailPageProps = {
   params: Promise<{ id: string }>;
@@ -54,6 +56,16 @@ export default async function AdminOrderDetailPage({
   const itemCount = items.reduce((total, item) => total + item.quantity, 0);
   const isCancelled = order.status === "cancelled";
   const db = getDb();
+  const voicemailThread = await ensureVoicemailThread({
+    kind: "order",
+    reference: order.order_number,
+    ownerId: user.id,
+    participantEmail: order.email,
+    accessToken: order.access_token,
+  });
+  const voicemailMessages: VoicemailMessageView[] = voicemailThread
+    ? await getVoicemailMessages(voicemailThread.id)
+    : [];
   const invoice = db.prepare("SELECT * FROM invoices WHERE order_id = ? AND owner_id = ?").get(order.id, user.id) as
     | { invoice_number: string; status: string; subtotal_cents: number; shipping_cents: number; total_cents: number; issued_at: string }
     | undefined;
@@ -232,6 +244,12 @@ export default async function AdminOrderDetailPage({
         </div>
 
         <aside className="order-detail-side">
+          <VoicemailThread
+            threadId={voicemailThread?.id ?? null}
+            role="owner"
+            messages={voicemailMessages}
+            title="Customer voicemail"
+          />
           <section className="panel" style={{ marginBottom: 20 }}>
             <div className="panel-head"><h2>Invoice</h2></div>
             <div className="panel-body">

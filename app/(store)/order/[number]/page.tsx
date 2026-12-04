@@ -19,6 +19,8 @@ import {
 import { formatMoney } from "@/lib/money";
 import { getSettings } from "@/lib/settings";
 import { firstParam, formatDate, formatDateTime } from "@/lib/utils";
+import { ensureVoicemailThread, getVoicemailMessages } from "@/lib/voicemail";
+import { VoicemailThread, type VoicemailMessageView } from "@/components/store/voicemail-thread";
 
 type OrderPageProps = {
   params: Promise<{ number: string }>;
@@ -59,6 +61,16 @@ export default async function OrderPage({
   const invoice = getInvoiceByOrderId(order.id);
   const firstName = order.customer_name.split(" ")[0];
   const itemCount = items.reduce((total, item) => total + item.quantity, 0);
+  const voicemailThread = await ensureVoicemailThread({
+    kind: "order",
+    reference: order.order_number,
+    ownerId: order.owner_id ?? 0,
+    participantEmail: order.email,
+    accessToken: token,
+  });
+  const voicemailMessages: VoicemailMessageView[] = voicemailThread
+    ? await getVoicemailMessages(voicemailThread.id)
+    : [];
 
   const heading =
     order.status === "cancelled"
@@ -238,6 +250,12 @@ export default async function OrderPage({
             ) : null}
           </div>
         </div>
+        <VoicemailThread
+          threadId={voicemailThread?.id ?? null}
+          role="customer"
+          accessToken={token}
+          messages={voicemailMessages}
+        />
 
         <div className="order-actions">
           <Link href={store?.slug ? `/stores/${store.slug}#shop` : "/#shop"} className="btn btn-primary">

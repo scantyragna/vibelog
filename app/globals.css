@@ -11711,3 +11711,61 @@ html.motion-ready [data-reveal].is-visible {
     clip-path: none;
   }
 }
+
+/* Private voicemail negotiation ------------------------------------------- */
+
+.voicemail-panel {
+  margin-bottom: 20px;
+}
+
+.voicemail-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.voicemail-item {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fafbfe;
+}
+
+.voicemail-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+  font-size: 0.75rem;
+}
+
+.voicemail-meta strong {
+  color: var(--ink);
+}
+
+.voicemail-meta span {
+  color: var(--muted);
+  text-align: right;
+}
+
+.voicemail-item audio {
+  width: 100%;
+  height: 42px;
+}
+
+.voicemail-empty {
+  margin-bottom: 16px;
+}
+
+.voicemail-error {
+  margin: 10px 0;
+}
+
+.voicemail-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+}

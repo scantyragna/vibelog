@@ -8,7 +8,11 @@ const MAX_LINES = 40;
 const MAX_QUANTITY = 99;
 
 function secureCookies(): boolean {
-  return process.env.NODE_ENV === "production" || process.env.COOKIE_SECURE === "1";
+  const runtime = globalThis as typeof globalThis & {
+    process?: { env?: Record<string, string | undefined> };
+  };
+  const env = runtime.process?.env;
+  return env?.NODE_ENV === "production" || env?.COOKIE_SECURE === "1";
 }
 
 export async function readCartCookie(): Promise<Record<string, number>> {
