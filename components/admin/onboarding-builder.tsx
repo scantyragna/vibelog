@@ -44,6 +44,7 @@ export function OnboardingBuilder({ store }: OnboardingBuilderProps) {
   const [result, setResult] = useState<StoreOnboardingResult | null>(null);
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
+  const [isGenerating, setIsGenerating] = useState(false);
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [galleryFiles, setGalleryFiles] = useState<File[]>([]);
   const [logoPreview, setLogoPreview] = useState("");
@@ -77,6 +78,7 @@ export function OnboardingBuilder({ store }: OnboardingBuilderProps) {
 
   function generateDesignOptions() {
     setError("");
+    setIsGenerating(true);
     startTransition(async () => {
       try {
         const brandPalette = logoFile ? await extractLogoPalette(logoFile) : null;
@@ -98,6 +100,8 @@ export function OnboardingBuilder({ store }: OnboardingBuilderProps) {
             ? generationError.message
             : "Could not read the selected logo. Try another image."
         );
+      } finally {
+        setIsGenerating(false);
       }
     });
   }
@@ -128,6 +132,46 @@ export function OnboardingBuilder({ store }: OnboardingBuilderProps) {
     const sectionOrder = [...draft.section_order];
     [sectionOrder[index], sectionOrder[target]] = [sectionOrder[target], sectionOrder[index]];
     setDraft({ ...draft, section_order: sectionOrder });
+  }
+
+  if (isGenerating) {
+    return (
+      <section
+        className="storefront-generation"
+        role="status"
+        aria-live="polite"
+        aria-busy="true"
+      >
+        <div className="storefront-generation-art" aria-hidden="true">
+          <div className="storefront-generation-glow" />
+          <div className="storefront-generation-card storefront-generation-card-back">
+            <span />
+            <i />
+            <b />
+          </div>
+          <div className="storefront-generation-card storefront-generation-card-middle">
+            <span />
+            <i />
+            <b />
+          </div>
+          <div className="storefront-generation-card storefront-generation-card-front">
+            <span />
+            <i />
+            <b />
+          </div>
+          <div className="storefront-generation-spark"><SparkleIcon /></div>
+        </div>
+        <div className="storefront-generation-copy">
+          <p className="eyebrow">Your AI design studio</p>
+          <h2>Bringing your storefront to life</h2>
+          <p>Shaping your business details, brand colors, and photos into three designs to explore.</p>
+          <div className="storefront-generation-status">
+            <span />
+            Creating your storefront designs
+          </div>
+        </div>
+      </section>
+    );
   }
 
   if (result) {
