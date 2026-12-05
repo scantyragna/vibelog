@@ -19,7 +19,7 @@ The importer preserves account and commerce IDs, copies referenced files from `S
 
 ## Storage and domain
 
-Store images and ad media are served through `/uploads/{filename}` backed by Supabase Storage; voicemail remains in its private bucket. Subdomain storefronts also need DNS and hosting configuration outside this repository: point the parent domain and wildcard (`*.your-domain.example`) to Vercel and add both hostnames to the Vercel project. Set `STOREFRONT_ROOT_DOMAIN` to the registered parent domain and `PUBLIC_BASE_URL` to the production HTTPS origin.
+Store images and ad media are served through `/uploads/{filename}` backed by Supabase Storage; voicemail remains in its private bucket. Without a custom storefront domain, shops are available at `/stores/{slug}` on the production URL. Vercel's production domain is used automatically, or set `PUBLIC_BASE_URL` to the production HTTPS origin for other hosts. To enable subdomain storefronts, point a registered parent domain and wildcard (`*.your-domain.example`) to Vercel, add both hostnames to the Vercel project, then set `STOREFRONT_ROOT_DOMAIN` to that parent domain.
 
 Checkout records purchase requests only; it does not collect payment. Email verification and password recovery are not implemented. Before broad self-service signup, add verified email and account recovery, plus the required privacy, terms, support, and data-retention policies.
 

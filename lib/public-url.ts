@@ -4,7 +4,12 @@ import {
 } from "@/lib/storefront-domain";
 
 export function getPublicBaseUrl(): string {
-  const configured = process.env.PUBLIC_BASE_URL || process.env.RENDER_EXTERNAL_URL;
+  const vercelDomain =
+    process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
+  const configured =
+    process.env.PUBLIC_BASE_URL ||
+    process.env.RENDER_EXTERNAL_URL ||
+    (vercelDomain ? `https://${vercelDomain}` : undefined);
   const value =
     configured || (process.env.NODE_ENV === "production" ? "" : "http://localhost:3000");
   if (!value) {
@@ -25,9 +30,6 @@ export function getStorefrontUrl(slug: string): string {
 
   const rootDomain = process.env.STOREFRONT_ROOT_DOMAIN?.trim().toLowerCase().replace(/\.$/, "");
   if (!rootDomain) {
-    if (process.env.NODE_ENV === "production") {
-      throw new Error("Set STOREFRONT_ROOT_DOMAIN before publishing a production storefront.");
-    }
     return `${getPublicBaseUrl()}/stores/${slug}`;
   }
   if (
