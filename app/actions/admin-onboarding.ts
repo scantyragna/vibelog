@@ -6,6 +6,11 @@ import { getDb } from "@/lib/db";
 import { chatWithGroq, parseJsonObject } from "@/lib/ai/groq";
 import { saveImageUpload } from "@/lib/uploads";
 import { getStorefrontUrl } from "@/lib/public-url";
+import {
+  getCommonsImagesByIds,
+  searchCommonsImages,
+  type CommonsImageSuggestion,
+} from "@/lib/commons-images";
 import { STOREFRONT_LAYOUTS, type StorefrontLayout } from "@/lib/storefront-design";
 
 const STOREFRONT_SECTIONS = [
@@ -36,6 +41,40 @@ export type StoreOnboardingResult = {
   heroTitle: string;
   designDirection: string;
 };
+
+export async function searchStorefrontPhotos(input: {
+  businessType: string;
+  offer: string;
+}): Promise<
+  | { ok: true; images: CommonsImageSuggestion[] }
+  | { ok: false; error: string }
+> {
+  await requireAdmin();
+  if (
+    !input ||
+    !["food", "retail", "beauty", "services", "other"].includes(input.businessType) ||
+    typeof input.offer !== "string" ||
+    !input.offer.trim() ||
+    input.offer.length > 200
+  ) {
+    return { ok: false, error: "Add a short description of what your business offers." };
+  }
+
+  try {
+    return {
+      ok: true,
+      images: await searchCommonsImages(input.businessType, input.offer.trim()),
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Could not search Wikimedia Commons for storefront photos.",
+    };
+  }
+}
 
 type StorefrontBriefInput = {
   address: string;
@@ -176,6 +215,13 @@ export async function generateStorefrontOptions(
   input: StorefrontDesignerInput
 ): Promise<{ ok: true; options: StorefrontDraft[] } | { ok: false; error: string }> {
   const user = await requireAdmin();
+  if (!process.env.GROQ_API_KEY?.trim()) {
+    return {
+      ok: false,
+      error:
+        "AI storefront generation is not configured yet. Ask the site administrator to add GROQ_API_KEY to the Vercel Production environment.",
+    };
+  }
 
   try {
     const answers = validateDesignerInput(input);
@@ -240,6 +286,7 @@ export async function completeStoreOnboarding(input: {
   draft: StorefrontDraft;
   logoFile: File | null;
   galleryFiles: File[];
+  commonsImageIds: number[];
 }): Promise<{ ok: true; store: StoreOnboardingResult } | { ok: false; error: string }> {
   const user = await requireAdmin();
 
@@ -253,9 +300,24 @@ export async function completeStoreOnboarding(input: {
       return { ok: false, error: "Your store details changed. Refresh the page and try again." };
     }
     const publicUrl = getStorefrontUrl(store.slug);
-    if (!Array.isArray(input.galleryFiles) || input.galleryFiles.length > 6) {
+    if (
+      !Array.isArray(input.galleryFiles) ||
+      !Array.isArray(input.commonsImageIds) ||
+      input.galleryFiles.length + input.commonsImageIds.length > 6 ||
+      input.commonsImageIds.some(
+        (pageId) => !Number.isSafeInteger(pageId) || pageId <= 0
+      )
+    ) {
       return { ok: false, error: "Upload no more than six storefront photos." };
     }
+
+    const commonsImages = await getCommonsImagesByIds(input.commonsImageIds);
+    if (commonsImages.length !== new Set(input.commonsImageIds).size) {
+      throw new Error("One of the selected stock photos is no longer available. Search again.");
+    }
+    const commonsImagesById = new Map(
+      commonsImages.map((image) => [image.pageId, image])
+    );
 
     let logoPath = "";
     if (input.logoFile) {
@@ -270,6 +332,22 @@ export async function completeStoreOnboarding(input: {
       if (!upload.ok) throw new Error(upload.error);
       galleryPaths.push(upload.path);
     }
+
+    const galleryItems = [
+      ...galleryPaths,
+      ...input.commonsImageIds.map((pageId) => {
+        const image = commonsImagesById.get(pageId);
+        if (!image) throw new Error("A selected stock photo could not be verified.");
+        return {
+          src: image.thumbnailUrl,
+          alt: image.alt,
+          attribution: image.creator,
+          sourceUrl: image.sourceUrl,
+          license: image.license,
+          licenseUrl: image.licenseUrl,
+        };
+      }),
+    ];
 
     await getDb().transaction(async (tx) => {
       await tx.prepare(`UPDATE stores SET
@@ -287,7 +365,7 @@ export async function completeStoreOnboarding(input: {
         input.email.trim().slice(0, 254),
         answers.address,
         logoPath,
-        JSON.stringify(galleryPaths),
+        JSON.stringify(galleryItems),
         draft.theme_primary,
         draft.theme_accent,
         JSON.stringify(draft.section_order),

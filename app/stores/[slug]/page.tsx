@@ -6,6 +6,56 @@ import { getStoreThemeStyle } from "@/lib/theme";
 import { formatMoney } from "@/lib/money";
 import { getStorefrontLayout } from "@/lib/storefront-design";
 
+type StorefrontGalleryImage = {
+  src: string;
+  alt: string;
+  attribution?: string;
+  sourceUrl?: string;
+  license?: string;
+  licenseUrl?: string;
+};
+
+function safeExternalUrl(value: unknown, allowedHosts: string[]): string | undefined {
+  if (typeof value !== "string") return undefined;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && allowedHosts.includes(url.hostname)
+      ? url.toString()
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function parseGallery(value: unknown): StorefrontGalleryImage[] {
+  try {
+    const parsed: unknown = JSON.parse(String(value || "[]"));
+    if (!Array.isArray(parsed)) return [];
+    return parsed.flatMap((item): StorefrontGalleryImage[] => {
+      if (typeof item === "string" && item) {
+        return [{ src: item, alt: "Storefront photo" }];
+      }
+      if (!item || typeof item !== "object") return [];
+      const image = item as Record<string, unknown>;
+      if (typeof image.src !== "string" || !image.src) return [];
+      return [{
+        src: image.src,
+        alt: typeof image.alt === "string" ? image.alt : "Storefront photo",
+        attribution:
+          typeof image.attribution === "string" ? image.attribution : undefined,
+        sourceUrl: safeExternalUrl(image.sourceUrl, ["commons.wikimedia.org"]),
+        license: typeof image.license === "string" ? image.license : undefined,
+        licenseUrl: safeExternalUrl(image.licenseUrl, [
+          "creativecommons.org",
+          "commons.wikimedia.org",
+        ]),
+      }];
+    });
+  } catch {
+    return [];
+  }
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -45,12 +95,7 @@ export default async function TenantStorePage({
      WHERE p.published = 1 AND p.owner_id = ? ORDER BY p.featured DESC, p.created_at DESC, p.id DESC`
   ).all(ownerId) as Array<Record<string, unknown>>;
 
-  let gallery: string[] = [];
-  try {
-    gallery = JSON.parse(String(store.gallery_images || "[]")) as string[];
-  } catch {
-    gallery = [];
-  }
+  const gallery = parseGallery(store.gallery_images);
   let sectionOrder: string[] = ["featured_products", "about", "contact"];
   try {
     const savedOrder: unknown = JSON.parse(String(store.section_order || "[]"));
@@ -92,7 +137,10 @@ export default async function TenantStorePage({
           ) : gallery.length > 0 ? (
             <div className="tenant-store-gallery">
               {gallery.map((image, index) => (
-                <img key={image} src={image} alt={`${storefront.name} showcase ${index + 1}`} />
+                <figure key={`${image.src}-${index}`}>
+                  <img src={image.src} alt={image.alt || `${storefront.name} showcase ${index + 1}`} />
+                  {renderPhotoCredit(image)}
+                </figure>
               ))}
             </div>
           ) : (
@@ -130,6 +178,18 @@ export default async function TenantStorePage({
     return null;
   }
 
+  function renderPhotoCredit(image: StorefrontGalleryImage) {
+    if (!image.sourceUrl || !image.licenseUrl || !image.license) return null;
+    return (
+      <figcaption className="tenant-store-photo-credit">
+        Photo by {image.attribution || "Wikimedia Commons contributor"} ·{" "}
+        <a href={image.sourceUrl} target="_blank" rel="noopener noreferrer">Source</a>
+        {" · "}
+        <a href={image.licenseUrl} target="_blank" rel="noopener noreferrer">{image.license}</a>
+      </figcaption>
+    );
+  }
+
   return (
     <main style={theme} className="tenant-store-page" data-storefront-layout={getStorefrontLayout(store.storefront_layout)}>
       <header className="tenant-store-header">
@@ -159,7 +219,10 @@ export default async function TenantStorePage({
         </div>
         <div className="tenant-store-visual" aria-label={`${store.name} visual preview`}>
           {gallery[0] ? (
-            <img src={gallery[0]} alt={`${store.name} storefront`} />
+            <figure>
+              <img src={gallery[0].src} alt={gallery[0].alt || `${store.name} storefront`} />
+              {renderPhotoCredit(gallery[0])}
+            </figure>
           ) : store.logo_image ? (
             <img src={String(store.logo_image)} alt={`${store.name} logo`} />
           ) : (
@@ -175,7 +238,10 @@ export default async function TenantStorePage({
       {gallery.length > 1 ? (
         <div className="tenant-store-photo-strip" aria-label={`${String(store.name)} photo gallery`}>
           {gallery.slice(1).map((image, index) => (
-            <img key={image} src={image} alt={`${String(store.name)} photo ${index + 2}`} />
+            <figure key={`${image.src}-${index}`}>
+              <img src={image.src} alt={image.alt || `${String(store.name)} photo ${index + 2}`} />
+              {renderPhotoCredit(image)}
+            </figure>
           ))}
         </div>
       ) : null}

@@ -4,10 +4,12 @@ import { useEffect, useState, useTransition, type CSSProperties } from "react";
 import {
   completeStoreOnboarding,
   generateStorefrontOptions,
+  searchStorefrontPhotos,
   type StoreOnboardingResult,
   type StorefrontDraft,
 } from "@/app/actions/admin-onboarding";
 import { ArrowRightIcon, ArrowUpIcon, SparkleIcon } from "@/components/icons";
+import type { CommonsImageSuggestion } from "@/lib/commons-images";
 import { getStorefrontLayout, STOREFRONT_LAYOUT_LABELS } from "@/lib/storefront-design";
 import { extractLogoPalette } from "@/lib/theme";
 
@@ -47,8 +49,20 @@ export function OnboardingBuilder({ store }: OnboardingBuilderProps) {
   const [isGenerating, setIsGenerating] = useState(false);
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [galleryFiles, setGalleryFiles] = useState<File[]>([]);
+  const [commonsPhotos, setCommonsPhotos] = useState<CommonsImageSuggestion[]>([]);
+  const [selectedCommonsPhotoIds, setSelectedCommonsPhotoIds] = useState<number[]>([]);
+  const [commonsSearchStatus, setCommonsSearchStatus] = useState<
+    "idle" | "loading" | "ready" | "empty" | "error"
+  >("idle");
+  const [commonsSearchError, setCommonsSearchError] = useState("");
   const [logoPreview, setLogoPreview] = useState("");
   const [galleryPreviews, setGalleryPreviews] = useState<string[]>([]);
+  const selectedCommonsPhotos = commonsPhotos.filter((photo) =>
+    selectedCommonsPhotoIds.includes(photo.pageId)
+  );
+  const storefrontPhotoPreviews = galleryPreviews.length
+    ? galleryPreviews
+    : selectedCommonsPhotos.map((photo) => photo.thumbnailUrl);
 
   useEffect(() => {
     if (!logoFile) {
@@ -74,6 +88,47 @@ export function OnboardingBuilder({ store }: OnboardingBuilderProps) {
 
   function updateAnswer(key: keyof typeof answers, value: string) {
     setAnswers((current) => ({ ...current, [key]: value }));
+    if ((key === "offer" || key === "businessType") && answers[key] !== value) {
+      setCommonsPhotos([]);
+      setSelectedCommonsPhotoIds([]);
+      setCommonsSearchStatus("idle");
+      setCommonsSearchError("");
+    }
+  }
+
+  async function searchStockPhotos() {
+    if (galleryFiles.length > 0 || commonsSearchStatus === "loading") return;
+    setCommonsSearchStatus("loading");
+    setCommonsSearchError("");
+    try {
+      const response = await searchStorefrontPhotos({
+        businessType: answers.businessType,
+        offer: answers.offer,
+      });
+      if (!response.ok) {
+        setCommonsSearchError(response.error);
+        setCommonsSearchStatus("error");
+        return;
+      }
+      setCommonsPhotos(response.images);
+      setSelectedCommonsPhotoIds((current) =>
+        current.filter((pageId) =>
+          response.images.some((photo) => photo.pageId === pageId)
+        )
+      );
+      setCommonsSearchStatus(response.images.length > 0 ? "ready" : "empty");
+    } catch {
+      setCommonsSearchError("Could not search for stock photos. You can upload your own or continue without photos.");
+      setCommonsSearchStatus("error");
+    }
+  }
+
+  function toggleCommonsPhoto(pageId: number) {
+    setSelectedCommonsPhotoIds((current) => {
+      if (current.includes(pageId)) return current.filter((selected) => selected !== pageId);
+      if (current.length >= 6) return current;
+      return [...current, pageId];
+    });
   }
 
   function generateDesignOptions() {
@@ -119,6 +174,7 @@ export function OnboardingBuilder({ store }: OnboardingBuilderProps) {
         draft,
         logoFile,
         galleryFiles,
+        commonsImageIds: selectedCommonsPhotoIds,
       });
       if (response.ok) setResult(response.store);
       else setError(response.error);
@@ -242,15 +298,15 @@ export function OnboardingBuilder({ store }: OnboardingBuilderProps) {
                       <h3>{option.hero_title}</h3>
                       <p>{option.hero_text}</p>
                     </div>
-                    {galleryPreviews[0] ? (
-                      <img src={galleryPreviews[0]} alt="" />
+                    {storefrontPhotoPreviews[0] ? (
+                      <img src={storefrontPhotoPreviews[0]} alt="" />
                     ) : (
                       <span className="storefront-option-placeholder">{store.name.slice(0, 1).toUpperCase()}</span>
                     )}
                   </div>
-                  {galleryPreviews.length > 1 ? (
+                  {storefrontPhotoPreviews.length > 1 ? (
                     <div className="storefront-option-photo-strip" aria-hidden="true">
-                      {galleryPreviews.slice(1, 4).map((previewUrl) => <img key={previewUrl} src={previewUrl} alt="" />)}
+                      {storefrontPhotoPreviews.slice(1, 4).map((previewUrl) => <img key={previewUrl} src={previewUrl} alt="" />)}
                     </div>
                   ) : null}
                   <div className="storefront-option-sections">
@@ -358,7 +414,11 @@ export function OnboardingBuilder({ store }: OnboardingBuilderProps) {
               </label>
               <label className="field">
                 <span className="label">Storefront photos <span className="muted">(up to 6)</span></span>
-                <input className="input" type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple onChange={(event) => setGalleryFiles(Array.from(event.currentTarget.files || []).slice(0, 6))} />
+                <input className="input" type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple onChange={(event) => {
+                  const files = Array.from(event.currentTarget.files || []).slice(0, 6);
+                  setGalleryFiles(files);
+                  if (files.length > 0) setSelectedCommonsPhotoIds([]);
+                }} />
                 <span className="muted small">Your real products, space, or work. No generated images are added.</span>
               </label>
               {galleryFiles.length > 0 ? <p className="upload-count">{galleryFiles.length} photo{galleryFiles.length === 1 ? "" : "s"} selected</p> : null}
@@ -383,7 +443,7 @@ export function OnboardingBuilder({ store }: OnboardingBuilderProps) {
               {draft.announcement ? <div className="preview-announcement">{draft.announcement}</div> : null}
               <div className="preview-store-hero" data-storefront-layout={getStorefrontLayout(draft.storefront_layout)}>
                 <div><small>{answers.businessType} · {draft.design_direction}</small><h3>{draft.hero_title || "Your shop, in your words."}</h3><p>{draft.hero_text || "Your introduction will appear here."}</p><span>Explore the shop <ArrowRightIcon /></span></div>
-                {galleryPreviews[0] ? <div className="preview-store-image"><img src={galleryPreviews[0]} alt="Selected storefront preview" /></div> : <div className="preview-store-placeholder"><span>{store.name.slice(0, 1).toUpperCase()}</span><small>Your photos will bring this space to life</small></div>}
+                {storefrontPhotoPreviews[0] ? <div className="preview-store-image"><img src={storefrontPhotoPreviews[0]} alt="Selected storefront preview" /></div> : <div className="preview-store-placeholder"><span>{store.name.slice(0, 1).toUpperCase()}</span><small>Your photos will bring this space to life</small></div>}
               </div>
               {draft.section_order.map((section) => (
                 <section key={section} className="preview-store-section">
@@ -441,8 +501,61 @@ export function OnboardingBuilder({ store }: OnboardingBuilderProps) {
         ) : null}
         {step === 4 ? (
           <div className="form-grid">
-            <label className="field span-2"><span className="label">Storefront photos <span className="muted">(optional, up to 6)</span></span><input className="input" type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple onChange={(event) => setGalleryFiles(Array.from(event.currentTarget.files || []).slice(0, 6))} /><span className="muted small">Use real photos of your products, service, team, or workspace. The draft uses your photos as provided; it does not generate imagery.</span></label>
+            <label className="field span-2"><span className="label">Storefront photos <span className="muted">(optional, up to 6)</span></span><input className="input" type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple onChange={(event) => {
+              const files = Array.from(event.currentTarget.files || []).slice(0, 6);
+              setGalleryFiles(files);
+              if (files.length > 0) setSelectedCommonsPhotoIds([]);
+            }} /><span className="muted small">Upload photos of your real products, service, team, or workspace. If you skip this, we’ll suggest reusable stock photos based on your business details.</span></label>
             {galleryFiles.length > 0 ? <p className="upload-count span-2">{galleryFiles.length} photo{galleryFiles.length === 1 ? "" : "s"} selected</p> : null}
+            {galleryFiles.length === 0 ? (
+              <div className="commons-photo-picker span-2">
+                <div className="commons-photo-picker-heading">
+                  <div>
+                    <h3>Stock photo suggestions</h3>
+                    <p>Search results are from Wikimedia Commons. Check that each image suits your business; photo credits and license links appear on your storefront.</p>
+                  </div>
+                  {commonsSearchStatus !== "loading" ? (
+                    <button className="btn btn-secondary" type="button" onClick={() => void searchStockPhotos()}>
+                      {commonsSearchStatus === "idle" ? "Find photos" : "Search again"}
+                    </button>
+                  ) : null}
+                </div>
+                {commonsSearchStatus === "loading" ? (
+                  <p className="muted small" role="status">Finding reusable photos for {answers.offer}…</p>
+                ) : null}
+                {commonsSearchError ? <p className="field-error" role="alert">{commonsSearchError}</p> : null}
+                {commonsSearchStatus === "empty" ? (
+                  <p className="muted small">No reusable matches came back for those terms. You can try different business details or continue without photos.</p>
+                ) : null}
+                {commonsPhotos.length > 0 ? (
+                  <div className="commons-photo-grid">
+                    {commonsPhotos.map((photo) => {
+                      const selected = selectedCommonsPhotoIds.includes(photo.pageId);
+                      return (
+                        <button
+                          key={photo.pageId}
+                          className="commons-photo-choice"
+                          type="button"
+                          aria-pressed={selected}
+                          disabled={!selected && selectedCommonsPhotoIds.length >= 6}
+                          onClick={() => toggleCommonsPhoto(photo.pageId)}
+                        >
+                          <img src={photo.thumbnailUrl} alt="" loading="lazy" />
+                          <span className="commons-photo-choice-copy">
+                            <strong>{photo.alt}</strong>
+                            <small>{photo.creator} · {photo.license}</small>
+                            <small>{selected ? "Selected" : "Select photo"}</small>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : null}
+                {selectedCommonsPhotoIds.length > 0 ? (
+                  <p className="upload-count">{selectedCommonsPhotoIds.length} stock photo{selectedCommonsPhotoIds.length === 1 ? "" : "s"} selected</p>
+                ) : null}
+              </div>
+            ) : null}
           </div>
         ) : null}
 
@@ -455,6 +568,9 @@ export function OnboardingBuilder({ store }: OnboardingBuilderProps) {
               if (step === 1 && !answers.customers.trim()) return setError("Tell us who you serve.");
               setStepDirection("forward");
               setStep((current) => current + 1);
+              if (step === STEPS.length - 2 && galleryFiles.length === 0) {
+                void searchStockPhotos();
+              }
             }} disabled={pending}>Continue <ArrowRightIcon /></button>
           ) : (
             <button className="btn btn-primary" type="button" onClick={generateDesignOptions} disabled={pending || !answers.offer.trim() || !answers.customers.trim()}>
@@ -462,7 +578,7 @@ export function OnboardingBuilder({ store }: OnboardingBuilderProps) {
             </button>
           )}
         </div>
-        {step === STEPS.length - 1 ? <p className="onboarding-powered-note"><SparkleIcon /> The AI designer uses colors extracted from your logo and photos. Your original images are placed in every layout preview.</p> : null}
+        {step === STEPS.length - 1 ? <p className="onboarding-powered-note"><SparkleIcon /> Your selected logo and photos appear in every layout preview. Stock photos are checked for reuse licenses and credited on your storefront.</p> : null}
       </section>
     </div>
   );
