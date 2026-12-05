@@ -49,9 +49,10 @@ type AdminChromeProps = {
   storeName: string;
   storeSlug?: string;
   storefrontUrl?: string;
+  storefrontReady?: boolean;
 };
 
-export function AdminSidebar({ user, storeName, storeSlug, storefrontUrl }: AdminChromeProps) {
+export function AdminSidebar({ user, storeName, storeSlug, storefrontUrl, storefrontReady }: AdminChromeProps) {
   const pathname = usePathname();
   const initial = (user.name || user.email).trim().charAt(0).toUpperCase();
 
@@ -78,9 +79,13 @@ export function AdminSidebar({ user, storeName, storeSlug, storefrontUrl }: Admi
         })}
 
         <span className="admin-nav-label">Storefront</span>
-        <a href={storefrontUrl || (storeSlug ? `/stores/${storeSlug}` : "/admin/onboarding")} target="_blank" rel="noreferrer">
+        <a
+          href={storefrontUrl || (storeSlug ? `/stores/${storeSlug}` : "/admin/onboarding")}
+          target={storefrontReady ? "_blank" : undefined}
+          rel={storefrontReady ? "noreferrer" : undefined}
+        >
           <ExternalIcon />
-          View store
+          {storefrontReady ? "View store" : "Finish store setup"}
         </a>
       </nav>
 
@@ -94,9 +99,13 @@ export function AdminSidebar({ user, storeName, storeSlug, storefrontUrl }: Admi
         </div>
 
         <div className="admin-sidebar-actions">
-          <a href={storefrontUrl || (storeSlug ? `/stores/${storeSlug}` : "/admin/onboarding")} target="_blank" rel="noreferrer">
+          <a
+            href={storefrontUrl || (storeSlug ? `/stores/${storeSlug}` : "/admin/onboarding")}
+            target={storefrontReady ? "_blank" : undefined}
+            rel={storefrontReady ? "noreferrer" : undefined}
+          >
             <ExternalIcon />
-            Open storefront
+            {storefrontReady ? "Open storefront" : "Finish store setup"}
           </a>
           <form action={logoutAction}>
             <button type="submit">
@@ -110,7 +119,7 @@ export function AdminSidebar({ user, storeName, storeSlug, storefrontUrl }: Admi
   );
 }
 
-export function AdminMobileBar({ user, storeName, storeSlug, storefrontUrl }: AdminChromeProps) {
+export function AdminMobileBar({ user, storeName, storeSlug, storefrontUrl, storefrontReady }: AdminChromeProps) {
   const pathname = usePathname();
 
   return (
@@ -118,9 +127,13 @@ export function AdminMobileBar({ user, storeName, storeSlug, storefrontUrl }: Ad
       <div className="admin-mobile-top">
         <Brand storeName={storeName} />
         <div className="admin-mobile-actions">
-          <a href={storefrontUrl || (storeSlug ? `/stores/${storeSlug}` : "/admin/onboarding")} target="_blank" rel="noreferrer">
+          <a
+            href={storefrontUrl || (storeSlug ? `/stores/${storeSlug}` : "/admin/onboarding")}
+            target={storefrontReady ? "_blank" : undefined}
+            rel={storefrontReady ? "noreferrer" : undefined}
+          >
             <ExternalIcon />
-            Store
+            {storefrontReady ? "Store" : "Finish setup"}
           </a>
           <form action={logoutAction}>
             <button type="submit">

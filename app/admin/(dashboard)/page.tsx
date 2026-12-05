@@ -30,13 +30,16 @@ export const metadata: Metadata = {
 
 export default async function AdminDashboardPage() {
   const user = await requireAdmin();
-  const tenantStore = await getDb().prepare("SELECT name, slug FROM stores WHERE owner_id = ?").get(user.id) as
-    | { name: string; slug: string }
+  const tenantStore = await getDb().prepare("SELECT name, slug, onboarding_complete FROM stores WHERE owner_id = ?").get(user.id) as
+    | { name: string; slug: string; onboarding_complete: number }
     | undefined;
   const settings = await getSettings(user.id);
   const storeName = tenantStore?.name || settings.store_name;
   const storeSlug = tenantStore?.slug;
-  const storefrontUrl = storeSlug ? getStorefrontUrl(storeSlug) : "/admin/onboarding";
+  const storefrontReady = tenantStore?.onboarding_complete === 1;
+  const storefrontUrl = storefrontReady && storeSlug
+    ? getStorefrontUrl(storeSlug)
+    : "/admin/onboarding";
   const storeCurrency = settings.currency;
   const [stats, recentOrders, lowStock, sales] = await Promise.all([
     getDashboardStats(user.id),
@@ -62,11 +65,11 @@ export default async function AdminDashboardPage() {
           </Link>
           <a
             href={storefrontUrl}
-            target="_blank"
-            rel="noreferrer"
+            target={storefrontReady ? "_blank" : undefined}
+            rel={storefrontReady ? "noreferrer" : undefined}
             className="btn btn-secondary"
           >
-            View store
+            {storefrontReady ? "View store" : "Finish store setup"}
           </a>
         </div>
       </div>
@@ -266,10 +269,14 @@ export default async function AdminDashboardPage() {
         ) : (
           <div className="table-empty">
             No orders yet.{" "}
-            <a href={storefrontUrl} target="_blank" rel="noreferrer">
-              Place a sample order
+            <a
+              href={storefrontUrl}
+              target={storefrontReady ? "_blank" : undefined}
+              rel={storefrontReady ? "noreferrer" : undefined}
+            >
+              {storefrontReady ? "Place a sample order" : "Finish store setup"}
             </a>{" "}
-            from the storefront to see it here.
+            {storefrontReady ? "from the storefront to see it here." : "to publish your store before customers can visit."}
           </div>
         )}
       </section>

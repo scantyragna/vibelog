@@ -34,8 +34,9 @@ export default async function AdminOrdersPage({ searchParams }: OrdersPageProps)
   const db = getDb();
   const settings = await getSettings(user.id);
   const tenantStore = await db
-    .prepare("SELECT slug FROM stores WHERE owner_id = ?")
-    .get(user.id) as { slug: string } | undefined;
+    .prepare("SELECT slug, onboarding_complete FROM stores WHERE owner_id = ?")
+    .get(user.id) as { slug: string; onboarding_complete: number } | undefined;
+  const storefrontReady = tenantStore?.onboarding_complete === 1;
 
   const conditions: string[] = ["o.owner_id = ?"];
   const queryParams: (string | number)[] = [user.id];
@@ -182,7 +183,7 @@ export default async function AdminOrdersPage({ searchParams }: OrdersPageProps)
                     marginRight: 6,
                   }}
                 />
-                {tenantStore?.slug ? (
+                {storefrontReady && tenantStore?.slug ? (
                   <>
                     No orders yet. Place a test order from the{" "}
                     <a
@@ -197,8 +198,8 @@ export default async function AdminOrdersPage({ searchParams }: OrdersPageProps)
                 ) : (
                   <>
                     No orders yet.{" "}
-                    <Link href="/admin/onboarding">Publish your storefront</Link>{" "}
-                    to start receiving orders.
+                    <Link href="/admin/onboarding">Finish setting up your storefront</Link>{" "}
+                    before it can receive orders.
                   </>
                 )}
               </>
