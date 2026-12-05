@@ -8,7 +8,7 @@ import { saveImageUpload } from "@/lib/uploads";
 import { getStorefrontUrl } from "@/lib/public-url";
 import { STOREFRONT_LAYOUTS, type StorefrontLayout } from "@/lib/storefront-design";
 
-export const STOREFRONT_SECTIONS = [
+const STOREFRONT_SECTIONS = [
   "featured_products",
   "about",
   "contact",
