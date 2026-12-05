@@ -4,6 +4,7 @@ export type CommonsImageSuggestion = {
   thumbnailUrl: string;
   sourceUrl: string;
   alt: string;
+  matchedKeywords: string[];
   creator: string;
   license: string;
   licenseUrl: string;
@@ -63,6 +64,15 @@ const STOP_WORDS = new Set([
   "your",
 ]);
 
+const KEYWORD_ALIASES: Record<string, string[]> = {
+  pharmacy: ["pharmacy", "pharmacies", "chemist", "drugstore", "drug store", "medicine"],
+  medicine: ["medicine", "medicines", "pharmaceutical", "pharmacy", "drug"],
+  bakery: ["bakery", "bakeries", "baker", "bread", "cake"],
+  cake: ["cake", "cakes", "bakery", "baker"],
+  clothing: ["clothing", "clothes", "fashion", "apparel"],
+  beauty: ["beauty", "salon", "cosmetic", "skincare"],
+};
+
 function metadataText(value: string | undefined): string {
   return (value || "")
     .replace(/<[^>]*>/g, " ")
@@ -119,18 +129,20 @@ function toSuggestion(page: CommonsPage): CommonsImageSuggestion | null {
   ]);
   if (!license || !thumbnailUrl || !sourceUrl || !licenseUrl) return null;
 
-  const title = metadataText(page.title);
-  const alt =
+  const title = metadataText(page.title).replace(/^File:\s*/i, "");
+  const description =
     metadataText(metadata.ImageDescription?.value) ||
-    metadataText(metadata.ObjectName?.value) ||
-    title.replace(/^File:/, "");
+    metadataText(metadata.ObjectName?.value);
 
   return {
     pageId: page.pageid,
     title,
     thumbnailUrl,
     sourceUrl,
-    alt: alt.slice(0, 240),
+    alt: (description.length > 0 && description.length <= 160
+      ? description
+      : title).slice(0, 160),
+    matchedKeywords: [],
     creator: metadataText(metadata.Artist?.value) || "Creator not listed",
     license,
     licenseUrl,
@@ -157,7 +169,7 @@ async function requestCommons(params: URLSearchParams): Promise<CommonsResponse>
   return (await response.json()) as CommonsResponse;
 }
 
-function searchTerms(businessType: string, offer: string): string {
+function searchTerms(businessType: string, offer: string): string[] {
   const terms = offer
     .normalize("NFKD")
     .toLowerCase()
@@ -167,7 +179,7 @@ function searchTerms(businessType: string, offer: string): string {
     .filter((word) => word.length > 2 && !STOP_WORDS.has(word))
     .slice(0, 5);
 
-  if (terms.length > 0) return terms.join(" ");
+  if (terms.length > 0) return terms;
 
   const categoryTerms: Record<string, string> = {
     food: "food bakery restaurant",
@@ -176,17 +188,46 @@ function searchTerms(businessType: string, offer: string): string {
     services: "business service studio",
     other: "small business shop",
   };
-  return categoryTerms[businessType] || categoryTerms.other;
+  return (categoryTerms[businessType] || categoryTerms.other)
+    .split(" ")
+    .filter(Boolean);
+}
+
+function keywordMatches(text: string, keyword: string): boolean {
+  const alternatives = KEYWORD_ALIASES[keyword] || [keyword];
+  const normalized = text
+    .normalize("NFKD")
+    .toLowerCase()
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+  return alternatives.some((alternative) => {
+    const normalizedAlternative = alternative
+      .normalize("NFKD")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim();
+    return ` ${normalized} `.includes(` ${normalizedAlternative} `);
+  });
+}
+
+function findMatchedKeywords(
+  image: CommonsImageSuggestion,
+  keywords: string[]
+): string[] {
+  const searchText = `${image.title} ${image.alt}`;
+  return keywords.filter((keyword) => keywordMatches(searchText, keyword));
 }
 
 export async function searchCommonsImages(
   businessType: string,
   offer: string
 ): Promise<CommonsImageSuggestion[]> {
+  const keywords = searchTerms(businessType, offer);
   const params = new URLSearchParams({
     action: "query",
     generator: "search",
-    gsrsearch: `filetype:bitmap ${searchTerms(businessType, offer)}`,
+    gsrsearch: `filetype:bitmap ${keywords.join(" ")}`,
     gsrnamespace: "6",
     gsrlimit: "24",
     prop: "imageinfo",
@@ -195,16 +236,24 @@ export async function searchCommonsImages(
   });
   const payload = await requestCommons(params);
   return Object.values(payload.query?.pages || {})
-    .map(toSuggestion)
-    .filter((image): image is CommonsImageSuggestion => image !== null)
+    .flatMap((page) => {
+      const image = toSuggestion(page);
+      if (!image) return [];
+      const matchedKeywords = findMatchedKeywords(image, keywords);
+      if (matchedKeywords.length === 0) return [];
+      return [{ ...image, matchedKeywords }];
+    })
     .slice(0, 6);
 }
 
 export async function getCommonsImagesByIds(
-  pageIds: number[]
+  pageIds: number[],
+  businessType: string,
+  offer: string
 ): Promise<CommonsImageSuggestion[]> {
   if (pageIds.length === 0) return [];
 
+  const keywords = searchTerms(businessType, offer);
   const params = new URLSearchParams({
     action: "query",
     pageids: Array.from(new Set(pageIds)).join("|"),
@@ -214,6 +263,12 @@ export async function getCommonsImagesByIds(
   });
   const payload = await requestCommons(params);
   return Object.values(payload.query?.pages || {})
-    .map(toSuggestion)
-    .filter((image): image is CommonsImageSuggestion => image !== null);
+    .flatMap((page) => {
+      const image = toSuggestion(page);
+      if (!image) return [];
+      const matchedKeywords = findMatchedKeywords(image, keywords);
+      return matchedKeywords.length > 0
+        ? [{ ...image, matchedKeywords }]
+        : [];
+    });
 }

@@ -6,11 +6,11 @@ import {
   generateStorefrontOptions,
   searchStorefrontPhotos,
   type StoreOnboardingResult,
-  type StorefrontDraft,
 } from "@/app/actions/admin-onboarding";
 import { ArrowRightIcon, ArrowUpIcon, SparkleIcon } from "@/components/icons";
 import type { CommonsImageSuggestion } from "@/lib/commons-images";
 import { getStorefrontLayout, STOREFRONT_LAYOUT_LABELS } from "@/lib/storefront-design";
+import type { StorefrontDraft } from "@/lib/storefront-generation";
 import { extractLogoPalette } from "@/lib/theme";
 
 type OnboardingBuilderProps = {
@@ -252,7 +252,7 @@ export function OnboardingBuilder({ store }: OnboardingBuilderProps) {
         <div className="storefront-review-heading">
           <div>
             <h2 id="storefront-options-title">Choose the storefront that feels like your business.</h2>
-            <p>The AI designer created three complete layouts from your business details and extracted logo/photo colors. Your actual logo and photos appear in each preview.</p>
+            <p>The AI designs the layouts and color palettes. Storefront wording is built only from the business details you provided; your uploaded or selected photos appear in each preview.</p>
           </div>
           <button type="button" className="btn btn-secondary" onClick={generateDesignOptions} disabled={pending}>
             {pending ? "Creating new designs..." : "Generate three new designs"}
@@ -542,7 +542,8 @@ export function OnboardingBuilder({ store }: OnboardingBuilderProps) {
                         >
                           <img src={photo.thumbnailUrl} alt="" loading="lazy" />
                           <span className="commons-photo-choice-copy">
-                            <strong>{photo.alt}</strong>
+                            <strong>{photo.title}</strong>
+                            <small>Matched: {photo.matchedKeywords.join(", ")}</small>
                             <small>{photo.creator} · {photo.license}</small>
                             <small>{selected ? "Selected" : "Select photo"}</small>
                           </span>

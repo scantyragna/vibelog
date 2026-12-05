@@ -11,6 +11,11 @@ import {
   searchCommonsImages,
   type CommonsImageSuggestion,
 } from "@/lib/commons-images";
+import {
+  buildStorefrontOptions,
+  type StorefrontDraft,
+  type StorefrontSection,
+} from "@/lib/storefront-generation";
 import { STOREFRONT_LAYOUTS, type StorefrontLayout } from "@/lib/storefront-design";
 
 const STOREFRONT_SECTIONS = [
@@ -18,22 +23,6 @@ const STOREFRONT_SECTIONS = [
   "about",
   "contact",
 ] as const;
-
-export type StorefrontSection = (typeof STOREFRONT_SECTIONS)[number];
-
-export type StorefrontDraft = {
-  storefront_layout: StorefrontLayout;
-  concept_name: string;
-  concept_summary: string;
-  hero_title: string;
-  hero_text: string;
-  about_text: string;
-  announcement: string;
-  theme_primary: string;
-  theme_accent: string;
-  design_direction: "warm" | "modern" | "premium" | "bold" | "handcrafted";
-  section_order: StorefrontSection[];
-};
 
 export type StoreOnboardingResult = {
   slug: string;
@@ -152,21 +141,6 @@ function parseStorefrontDraft(content: string): StorefrontDraft {
   };
 }
 
-function parseStorefrontOptions(content: string): StorefrontDraft[] {
-  const payload = parseJsonObject<unknown>(content);
-  if (!isRecord(payload) || !Array.isArray(payload.design_options) || payload.design_options.length !== 3) {
-    throw new Error("The AI designer must return three distinct storefront options. Generate them again.");
-  }
-
-  const options = payload.design_options.map((option) =>
-    parseStorefrontDraft(JSON.stringify(option))
-  );
-  if (new Set(options.map((option) => option.storefront_layout)).size !== STOREFRONT_LAYOUTS.length) {
-    throw new Error("The AI designer returned duplicate layouts. Generate the options again.");
-  }
-  return options;
-}
-
 function validateBriefInput(input: StorefrontBriefInput): StorefrontBriefInput {
   const businessTypes = ["food", "retail", "beauty", "services", "other"];
   if (!businessTypes.includes(input.businessType)) {
@@ -238,33 +212,33 @@ export async function generateStorefrontOptions(
       {
         role: "system",
         content:
-          "You are an expert storefront art director and careful copywriter for independent African businesses. " +
-          "Use only facts supplied by the owner. Never invent products, prices, discounts, service areas, opening hours, reviews, credentials, delivery, or payment capabilities. " +
-          "Write natural, specific language without hype, generic AI phrasing, or unsupported promises. " +
-          "Create exactly three noticeably different storefront concepts, one each for the editorial, gallery, and market layouts. The layout field selects a real template; never return markup or code. " +
-          "Return strict JSON with a design_options array. Every option must include storefront_layout, concept_name, concept_summary, hero_title, hero_text, about_text, announcement, theme_primary, theme_accent, design_direction, and section_order. " +
-          "Use each storefront_layout exactly once: editorial, gallery, market. Give each concept its own visual composition and palette, guided by the supplied logo and photo palettes when available. " +
-          "design_direction must be warm, modern, premium, bold, or handcrafted. theme_primary and theme_accent must be usable six-digit hex colors with readable contrast. " +
-          "section_order must contain each of featured_products, about, and contact exactly once. " +
-          "Keep concept_name under 48 characters, concept_summary under 140, hero_title under 70, hero_text under 240, about_text under 700, and announcement under 140 characters. " +
-          "An empty announcement is valid when the owner supplied no specific announcement.",
+          "You are a visual storefront art director. Return only design settings; do not write business copy or factual claims. " +
+          "Create exactly three design options, one each for editorial, gallery, and market. " +
+          "Return strict JSON: {\"design_options\":[{\"storefront_layout\":\"editorial\",\"design_direction\":\"modern\",\"theme_primary\":\"#112233\",\"theme_accent\":\"#445566\"}, ...]}. " +
+          "Each option must contain only storefront_layout, design_direction, theme_primary, and theme_accent. " +
+          "Use each layout exactly once. design_direction must be warm, modern, premium, bold, or handcrafted. " +
+          "Colors must be six-digit hex values with readable contrast. Do not return headings, summaries, copy, claims, products, prices, or markup.",
       },
       {
         role: "user",
         content: JSON.stringify({
-          business_name: store.name,
           business_type: answers.businessType,
-          target_customers: answers.customers,
           products_or_services: answers.offer,
-          differentiator: answers.differentiator,
-          location: answers.address,
           logo_palette: answers.brandPalette,
           photo_palettes: answers.photoPalettes,
         }),
       },
     ], 0.55);
 
-    return { ok: true, options: parseStorefrontOptions(content) };
+    return {
+      ok: true,
+      options: buildStorefrontOptions(parseJsonObject<unknown>(content), {
+        businessName: store.name,
+        offer: answers.offer,
+        customers: answers.customers,
+        differentiator: answers.differentiator,
+      }),
+    };
   } catch (error) {
     return {
       ok: false,
@@ -311,7 +285,11 @@ export async function completeStoreOnboarding(input: {
       return { ok: false, error: "Upload no more than six storefront photos." };
     }
 
-    const commonsImages = await getCommonsImagesByIds(input.commonsImageIds);
+    const commonsImages = await getCommonsImagesByIds(
+      input.commonsImageIds,
+      answers.businessType,
+      answers.offer
+    );
     if (commonsImages.length !== new Set(input.commonsImageIds).size) {
       throw new Error("One of the selected stock photos is no longer available. Search again.");
     }
@@ -341,6 +319,7 @@ export async function completeStoreOnboarding(input: {
         return {
           src: image.thumbnailUrl,
           alt: image.alt,
+          matchedKeywords: image.matchedKeywords,
           attribution: image.creator,
           sourceUrl: image.sourceUrl,
           license: image.license,

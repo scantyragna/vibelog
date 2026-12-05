@@ -6,7 +6,7 @@ The application runtime uses Supabase Postgres and Supabase Storage. It no longe
 
 1. Create a Supabase project and configure `DATABASE_URL`, `SUPABASE_URL`, and `SUPABASE_SERVICE_ROLE_KEY` in Vercel's production environment variables.
 2. Apply the SQL files in `supabase/migrations/` in filename order using the Supabase SQL editor or the Supabase CLI. This creates the app schema, public store-media bucket, and private voicemail bucket.
-3. Configure `AUTH_RATE_LIMIT_SECRET` and `OAUTH_TOKEN_ENCRYPTION_KEY` as long random secrets. Set `GROQ_API_KEY` in Vercel for AI storefront and marketing copy generation; keep it server-side and never expose it with a `NEXT_PUBLIC_` prefix. If importing connected social accounts, keep the same OAuth encryption key that was used by the source deployment.
+3. Configure `AUTH_RATE_LIMIT_SECRET` and `OAUTH_TOKEN_ENCRYPTION_KEY` as long random secrets. Set `GROQ_API_KEY` in Vercel for AI storefront design palettes and marketing copy generation; keep it server-side and never expose it with a `NEXT_PUBLIC_` prefix. Storefront business copy is composed from owner-provided details rather than model-generated factual claims. If importing connected social accounts, keep the same OAuth encryption key that was used by the source deployment.
 4. Deploy the application. The first owner can create an account through `/admin/signup`; no demo credentials are seeded.
 
 The SQLite database is only an optional source for a one-time migration. It is not a development or production fallback. To import it, use a protected local environment with Node 22.5+, set `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `SQLITE_IMPORT_PATH`, then review the target project and run:
